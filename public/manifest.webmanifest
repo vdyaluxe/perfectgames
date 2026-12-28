@@ -1,0 +1,184 @@
+{
+  "id": "/",
+  "name": "Perfect Games \u2014 Free Multiplayer Games",
+  "short_name": "Perfect Games",
+  "description": "9 browser games \u2014 Sequence, Codenames, Skip-Bo, Ludo, UNO, Phase 10, Monopoly Deal, Open Mic, and Tic-Tac-Toe. No sign-up or storage.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0b1020",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "games",
+    "entertainment",
+    "social"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-72.png?v=4",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-96.png?v=4",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-128.png?v=4",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-144.png?v=4",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-152.png?v=4",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png?v=4",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-384.png?v=4",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png?v=4",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sequence",
+      "short_name": "Sequence",
+      "url": "/sequence?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ludo",
+      "short_name": "Ludo",
+      "url": "/ludo?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Phase 10",
+      "short_name": "Phase 10",
+      "url": "/phase10?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Monopoly Deal",
+      "short_name": "Deal",
+      "url": "/monopolydeal?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Open Mic",
+      "short_name": "Open Mic",
+      "url": "/openmic?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "UNO",
+      "short_name": "UNO",
+      "url": "/uno?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Skip-Bo",
+      "short_name": "Skip-Bo",
+      "url": "/skipbo?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Codenames",
+      "short_name": "Codenames",
+      "url": "/codenames?source=pwa",
+      "icons": [
+        {
+          "src": "/icons/icon-96.png?v=4",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

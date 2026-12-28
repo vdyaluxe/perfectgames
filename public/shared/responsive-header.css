@@ -1,0 +1,107 @@
+/* Shared compact branding and responsive controls for every game page. */
+.pg-app-header {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 20;
+  height: 56px !important;
+  min-height: 56px;
+  padding-block: 0 !important;
+  padding-inline: clamp(10px, 2.2vw, 28px) !important;
+  gap: 10px;
+}
+.pg-app-header .brand {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1;
+}
+.pg-app-header .brand-logo {
+  display: block;
+  width: min(150px, 40vw) !important;
+  max-height: 31px;
+  height: auto;
+  object-fit: contain;
+}
+.pg-app-header .top-actions.pg-header-actions,
+.pg-app-header .header-tools.pg-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  margin-left: auto;
+}
+.pg-app-header .pg-header-quick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  margin-left: auto;
+}
+.pg-app-header .pg-header-quick .icon-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.pg-app-header .pg-header-quick .icon-btn svg { width: 19px; height: 19px; }
+.pg-app-header .pg-header-quick .icon-btn[aria-pressed="true"] { border-color: rgba(255,255,255,.36); }
+.pg-header-toggle {
+  display: none;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 10px;
+  background: rgba(255,255,255,.07);
+  color: inherit;
+  cursor: pointer;
+}
+.pg-header-toggle:hover,
+.pg-header-toggle:focus-visible { background: rgba(255,255,255,.14); outline-color: currentColor; }
+.pg-header-toggle svg { width: 20px; height: 20px; display: block; }
+
+@media (max-width: 560px) {
+  .pg-app-header { padding-inline: 10px !important; gap: 6px; }
+  .pg-app-header .brand-logo { width: min(132px, 38vw) !important; max-height: 28px; }
+  .pg-header-toggle { display: grid; flex-basis: 32px; width: 32px; height: 32px; margin-left: 0; }
+  .pg-app-header .pg-header-quick { gap: 4px; }
+  .pg-app-header .pg-header-quick .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
+  .pg-app-header .top-actions.pg-header-actions,
+  .pg-app-header .header-tools.pg-header-actions {
+    display: none !important;
+    position: absolute;
+    top: calc(100% + 1px);
+    right: 8px;
+    z-index: 50;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 7px;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 13px;
+    background: rgba(13,19,32,.97);
+    box-shadow: 0 14px 34px rgba(0,0,0,.4);
+    backdrop-filter: blur(14px);
+  }
+  .pg-app-header.pg-menu-open .top-actions.pg-header-actions,
+  .pg-app-header.pg-menu-open .header-tools.pg-header-actions {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .pg-app-header { gap: 4px; padding-inline: 7px !important; }
+  .pg-app-header .brand-logo { width: min(100px, 37vw) !important; max-height: 25px; }
+  .pg-header-toggle { flex-basis: 30px; width: 30px; height: 30px; }
+  .pg-app-header .pg-header-quick { gap: 3px; }
+  .pg-app-header .pg-header-quick .icon-btn { width: 28px; height: 28px; }
+}

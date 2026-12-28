@@ -1,0 +1,39 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const root = path.join(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'public/shared/responsive-header.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'public/shared/responsive-header.css'), 'utf8');
+const dom = new JSDOM(`<!doctype html><header id="topbar"><a class="brand"><img class="brand-logo" alt="Perfect Games"></a><div class="top-actions"><button id="btnSound" class="icon-btn">Sound</button><button id="btnVoice" class="icon-btn">Voice</button><button id="btnFullscreen" class="icon-btn">Fullscreen</button><button id="rulesBtn">Rules</button><button id="leaveBtn" class="hidden">Leave</button></div></header><main id="outside"></main>`, { runScripts: 'outside-only' });
+const { window } = dom;
+window.eval(source);
+window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
+const header = window.document.querySelector('#topbar');
+const actions = window.document.querySelector('.top-actions');
+const toggle = window.document.querySelector('.pg-header-toggle');
+assert.ok(toggle, 'adds hamburger toggle to a game header');
+assert.ok(header.classList.contains('pg-app-header'), 'marks the header for compact shared styling');
+assert.equal(actions.children.length, 2, 'keeps less-frequent controls in the hamburger menu');
+const quick = window.document.querySelector('.pg-header-quick');
+assert.ok(quick, 'creates a visible quick-controls group outside the menu');
+for (const id of ['btnSound', 'btnVoice', 'btnFullscreen']) {
+  assert.equal(window.document.getElementById(id).parentElement, quick, `${id} stays outside the hamburger menu`);
+}
+assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+
+toggle.click();
+assert.ok(header.classList.contains('pg-menu-open'), 'opens the responsive feature menu');
+assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+assert.equal(toggle.getAttribute('aria-label'), 'Close game menu');
+window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+assert.ok(!header.classList.contains('pg-menu-open'), 'Escape closes the menu');
+toggle.click();
+window.document.querySelector('#outside').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+assert.ok(!header.classList.contains('pg-menu-open'), 'outside click closes the menu');
+assert.match(css, /height:\s*56px\s*!important/, 'reduces the header height');
+assert.match(css, /max-width:\s*560px/, 'switches to hamburger navigation on small screens');
+assert.match(css, /\.pg-app-header\.pg-menu-open/, 'reveals the menu after tapping the hamburger');
+console.log('Responsive game header behavior and compact mobile styling passed.');

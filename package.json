@@ -1,0 +1,40 @@
+{
+  "name": "perfect-games",
+  "version": "1.0.0",
+  "description": "Perfect Games — nine browser games including Sequence, Codenames, Skip-Bo, Ludo, UNO, Phase 10, Monopoly Deal, Open Mic, and Tic-Tac-Toe. No sign-up, database, or persistent room storage.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/codenames-unit.js && node test/codenames-dom.js && node test/codenames-server.js && node test/skipbo-unit.js && node test/skipbo-dom.js && node test/skipbo-server.js && node test/phase10-unit.js && node test/phase10-dom.js && node test/phase10-server.js && node test/unit.js && node test/ludo-unit.js && node test/uno-unit.js && node test/monopolydeal-unit.js && node test/openmic-dom.js && node test/openmic-server.js && node test/catalog.js && node test/host-ownership.js && node test/ttt-unit.js && node test/seq-ui.js && node test/dom.js && node test/responsive-header.js && node test/seat-tools-dom.js && node test/seat-tools-server.js"
+  },
+  "keywords": [
+    "games",
+    "multiplayer",
+    "websocket",
+    "sequence",
+    "codenames",
+    "skipbo",
+    "ludo",
+    "uno",
+    "phase-10",
+    "monopoly-deal",
+    "canvas",
+    "webaudio",
+    "nodejs",
+    "express",
+    "no-database",
+    "real-time"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0",
+    "puppeteer-core": "^24.43.1"
+  }
+}
