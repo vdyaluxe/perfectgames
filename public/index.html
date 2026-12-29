@@ -43,8 +43,13 @@
     display: flex; align-items: center; justify-content: space-between;
     height: 56px; min-height: 56px; padding: 0; border-bottom: 1px solid var(--line);
   }
-  .brand { font-weight: 900; letter-spacing: .16em; font-size: 15px; display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text); }
-  .brand-logo { display:block; width:min(150px,40vw); max-height:31px; height:auto; object-fit:contain; }
+  .brand { font-weight: 900; letter-spacing: .16em; font-size: 15px; display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text); line-height: 1; --brand-h: 35px; }
+  .brand-logo { display:block; flex:none; height:var(--brand-h); width:auto; max-height:none; object-fit:contain; }
+.brand-word { height:var(--brand-h); line-height:var(--brand-h); font-size:calc(var(--brand-h)*.62); font-weight:900; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; font-family:'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color:#f5f7ff; }
+.brand-word .brand-games { color: #f7ca63; }
+.footer-brand{display:inline-flex;vertical-align:middle;--brand-h:24px}
+@media (max-width:560px){ .brand{--brand-h:31px;gap:7px}
+@media (max-width:360px){ .brand{--brand-h:28px;gap:6px} } }
   .footer-logo { width:142px; height:auto; vertical-align:middle; }
   .brand .mark { color: var(--gold); display: grid; place-items: center; animation: sparkle 3s ease-in-out infinite; }
   @keyframes sparkle { 0%,100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.18) rotate(18deg); } }
@@ -229,12 +234,77 @@
   .game .art::after { background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 24%, transparent 78%, rgba(7,11,22,.12)); }
   @media (max-width: 700px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 24px; } }
   @media (max-width: 460px) { .games { grid-template-columns: 1fr; } }
+
+/* ================================================================
+   MODERN HERO — kicker pill, gradient headline, feature pills.
+   Selectors are doubled (.hero .hero-sub) so they beat the legacy
+   ".hero p" rule that used to style these paragraphs.
+   ================================================================ */
+.hero{position:relative;overflow:hidden;padding:clamp(40px,7vw,76px) 0 clamp(24px,4vw,40px)}
+.hero::before{
+  content:"";position:absolute;left:50%;top:-38%;
+  width:min(900px,120vw);height:min(520px,70vw);
+  transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,#f6c4532e,transparent 72%);
+  filter:blur(8px);
+}
+.hero .wrap{position:relative}
+.hero .hero-kicker{
+  display:inline-flex;align-items:center;gap:8px;margin:0 auto 18px;
+  padding:6px 14px;border:1px solid #ffffff26;border-radius:999px;
+  background:#ffffff0a;backdrop-filter:blur(6px);
+  font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#cfe0ff;
+}
+.hero-dot{
+  width:7px;height:7px;border-radius:50%;background:#f7ca63;flex:none;
+  animation:heroPulse 2.4s ease-out infinite;
+}
+@keyframes heroPulse{
+  0%{box-shadow:0 0 0 0 #f7ca6380}
+  70%{box-shadow:0 0 0 9px #f7ca6300}
+  100%{box-shadow:0 0 0 0 #f7ca6300}
+}
+.hero h1{
+  font-size:clamp(32px,6vw,58px);line-height:1.03;letter-spacing:-.01em;
+  margin:0 0 16px;font-weight:900;
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,#ffe9b0 0%,#f7ca63 45%,#e8a93c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px #f7ca6333);
+}
+.hero .hero-sub{
+  color:var(--muted);font-size:clamp(14px,1.6vw,17px);
+  max-width:640px;margin:0 auto;line-height:1.6;
+}
+.hero .hero-sub b{color:#e8eefb;font-weight:800}
+.badges{margin-top:clamp(20px,3vw,30px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12.5px;font-weight:700;letter-spacing:.02em;color:#dbe6fb;
+  border:1px solid #ffffff24;border-radius:999px;padding:8px 16px;
+  background:linear-gradient(180deg,#ffffff14,#ffffff08);
+  box-shadow:0 6px 18px #050a1840;
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.badge:hover{transform:translateY(-2px);border-color:#f7ca6366;box-shadow:0 10px 24px #050a1866}
+.badge-ico{
+  display:inline-grid;place-items:center;flex:none;
+  width:20px;height:20px;border-radius:6px;background:#f7ca631f;
+  font-size:11px;line-height:1;
+}
+@media(max-width:560px){
+  .hero{padding:32px 0 22px}
+  .badges{gap:8px}
+  .badge{padding:7px 13px;font-size:11.5px}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-    <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-wordmark.webp?v=4" alt="Perfect Games"></a>
+    <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect <span class="brand-games">Games</span></span></a>
     <div style="display:flex;align-items:center;gap:10px;">
       <button class="btn" id="installBtn" style="display:none;">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg>
@@ -253,13 +323,14 @@
 
 <section class="hero">
   <div class="wrap">
+    <p class="hero-kicker"><span class="hero-dot" aria-hidden="true"></span>Instant multiplayer · zero setup</p>
     <h1>Play with friends.<br><em>Perfectly simple.</em></h1>
-    <p>Instant multiplayer games in your browser. Share a link, jump in — <b>no sign-up, no downloads, no storage</b>.</p>
+    <p class="hero-sub">Instant multiplayer games in your browser. Share a link, jump in — <b>no sign-up</b>, <b>no downloads</b>, <b>no storage</b>.</p>
     <div class="badges">
-      <span class="badge">🚀 No sign-up</span>
-      <span class="badge">🔗 Play via link</span>
-      <span class="badge">🤖 Solo vs bots</span>
-      <span class="badge">🧠 Free forever</span>
+      <span class="badge"><span class="badge-ico" aria-hidden="true">🚀</span><span>No sign-up</span></span>
+      <span class="badge"><span class="badge-ico" aria-hidden="true">🔗</span><span>Play via link</span></span>
+      <span class="badge"><span class="badge-ico" aria-hidden="true">🤖</span><span>Solo vs bots</span></span>
+      <span class="badge"><span class="badge-ico" aria-hidden="true">🧠</span><span>Free forever</span></span>
     </div>
   </div>
 </section>
@@ -269,36 +340,36 @@
 
     <!-- SEQUENCE -->
     <a class="game" href="/sequence" aria-label="Play Sequence">
-      <div class="art image-art sequence-art"><img src="/images/sequence-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Sequence game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art sequence-art"><img src="/images/sequence-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Sequence game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
       
     </a>
 
     <a class="game" href="/phase10" aria-label="Play Phase 10">
-      <div class="art image-art phase10-art"><img src="/images/phase10-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Phase 10 game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art phase10-art"><img src="/images/phase10-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Phase 10 game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
       
     </a>
 
     <a class="game" href="/codenames" aria-label="Play Codenames">
-      <div class="art image-art codenames-art"><img src="/images/codenames-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Codenames game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art codenames-art"><img src="/images/codenames-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Codenames game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
       
     </a>
 
     <a class="game" href="/uno" aria-label="Play UNO">
-      <div class="art image-art uno-art"><img src="/images/uno-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="UNO game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art uno-art"><img src="/images/uno-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="UNO game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
       
     </a>
 
     <a class="game" href="/skipbo" aria-label="Play Skip-Bo">
-      <div class="art image-art skipbo-art"><img src="/images/skipbo-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Skip-Bo game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art skipbo-art"><img src="/images/skipbo-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Skip-Bo game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
       
     </a>
 
     <a class="game" href="/ludo" aria-label="Play Ludo">
-      <div class="art image-art ludo-art"><img src="/images/ludo-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Ludo game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art ludo-art"><img src="/images/ludo-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Ludo game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
     </a>
 
     <a class="game" href="/monopolydeal" aria-label="Play Monopoly Deal">
-      <div class="art image-art monopolydeal-art"><img src="/images/monopolydeal-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Monopoly Deal game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art monopolydeal-art"><img src="/images/monopolydeal-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Monopoly Deal game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
     </a>
 
     <a class="game" href="/openmic" aria-label="Play Open Mic">
@@ -307,7 +378,7 @@
     </a>
 
     <a class="game" href="/ttt" aria-label="Play Tic-Tac-Toe">
-      <div class="art image-art ttt-art"><img src="/images/ttt-poster-sm.webp" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Tic-Tac-Toe game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
+      <div class="art image-art ttt-art"><img src="/images/ttt-poster-sm.webp?v=2" sizes="(max-width: 650px) 90vw, (max-width: 1000px) 42vw, 300px" alt="Tic-Tac-Toe game poster" loading="lazy" decoding="async" fetchpriority="low"></div>
     </a>
 
   </div>
@@ -315,7 +386,7 @@
 
 <footer>
   <div class="wrap">
-    <p><img src="/images/perfectgames-wordmark.webp?v=4" alt="Perfect Games" style="width:142px;height:auto;vertical-align:middle"> · more games landing soon</p>
+    <p><span class="brand footer-brand" aria-label="Perfect Games"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect <span class="brand-games">Games</span></span></span> · more games landing soon</p>
     <p style="margin-top:6px">No accounts · no data stored · rooms vanish when you leave</p>
   </div>
 </footer>

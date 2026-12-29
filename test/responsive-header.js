@@ -16,12 +16,15 @@ const actions = window.document.querySelector('.top-actions');
 const toggle = window.document.querySelector('.pg-header-toggle');
 assert.ok(toggle, 'adds hamburger toggle to a game header');
 assert.ok(header.classList.contains('pg-app-header'), 'marks the header for compact shared styling');
-assert.equal(actions.children.length, 2, 'keeps less-frequent controls in the hamburger menu');
+// Sound effects moved into the hamburger menu so the narrow header can hold
+// the logo, the quick controls and the menu button on a single row.
+assert.equal(actions.children.length, 3, 'keeps sound, rules and leave in the hamburger menu');
 const quick = window.document.querySelector('.pg-header-quick');
 assert.ok(quick, 'creates a visible quick-controls group outside the menu');
-for (const id of ['btnSound', 'btnVoice', 'btnFullscreen']) {
+for (const id of ['btnVoice', 'btnFullscreen']) {
   assert.equal(window.document.getElementById(id).parentElement, quick, `${id} stays outside the hamburger menu`);
 }
+assert.equal(window.document.getElementById('btnSound').parentElement, actions, 'sound effects live inside the hamburger menu');
 assert.equal(toggle.getAttribute('aria-expanded'), 'false');
 
 toggle.click();

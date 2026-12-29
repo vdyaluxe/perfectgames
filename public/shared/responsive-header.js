@@ -10,7 +10,9 @@
       actions.classList.add('pg-header-actions', 'pg-header-more');
       if (!actions.id) actions.id = `pg-game-header-actions-${index + 1}`;
 
-      const quickSelector = '#soundBtn, #soundToggle, #btnSound, #voiceBtn, #voiceToggle, #btnVoice, #btnFullscreen';
+      const quickSelector = '#voiceBtn, #voiceToggle, #btnVoice, #btnFullscreen';
+    // Sound effects deliberately stay in the hamburger menu: on narrow
+    // screens the header must hold the logo + menu button on one row.
       const quickControls = Array.from(actions.children).filter((control) => control.matches(quickSelector));
       let quick = null;
       if (quickControls.length) {

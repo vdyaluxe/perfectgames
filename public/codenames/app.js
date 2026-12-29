@@ -15,16 +15,117 @@ function quickPlay(){const name=playerName(),variant=S.variant;wsSend({t:'quickP
 function createRoom(){const name=playerName();wsSend({t:'create',game:'codenames',name,token:S.token||makeToken(),options:options()})}
 function joinRoom(){const r=$('#roomCode').value.trim().toUpperCase();if(r.length<4){toast('Enter a room code first.',true);return}const name=playerName();if(S.code!==r)S.token=null;S.code=r;wsSend({t:'join',room:r,name,token:S.token||null})}
 function handleVariant(v){S.variant=v==='duet'?'duet':'classic';$$('.variant').forEach(x=>x.classList.toggle('on',x.dataset.variant===S.variant));const role=$('#soloRole');if(S.variant==='duet'){role.innerHTML='<option value="operative">Operative — guess the words</option><option value="cluegiver">Clue-giver — guide the bot</option>';$('#soloRoleLabel').textContent='Your solo role';$('#soloRoleHint').textContent='Play with a bot partner. The bot can clue or guess.';$('#roomSizeNote').textContent='Duet room needs 2 players (or play solo with a bot).'}else{role.innerHTML='<option value="operative">Field Operative — guess the words</option><option value="spymaster">Spymaster — give clues</option>';$('#soloRoleLabel').textContent='Your solo role';$('#soloRoleHint').textContent='Play with bot Spymaster, bot partner, and a rival bot team.';$('#roomSizeNote').textContent='Classic room needs 4 players: one Spymaster and one Operative per team.'}}
-function render(){const st=S.st;$('#homeView').classList.toggle('hidden',!!st);$('#lobbyView').classList.toggle('hidden',!st||st.phase!=='lobby');$('#gameView').classList.toggle('hidden',!st||st.phase==='lobby');$('#leaveBtn').classList.toggle('hidden',!st);if(!st)return;if(st.phase==='lobby')renderLobby(st);else renderGame(st)}
+function render(){const st=S.st;applyTeamColors(st);$('#homeView').classList.toggle('hidden',!!st);$('#lobbyView').classList.toggle('hidden',!st||st.phase!=='lobby');$('#gameView').classList.toggle('hidden',!st||st.phase==='lobby');$('#leaveBtn').classList.toggle('hidden',!st);if(!st)return;if(st.phase==='lobby')renderLobby(st);else renderGame(st)}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderLobby(st){const variant=st.gameOptions?.variant==='duet'?'duet':'classic';$('#lobbyMode').textContent=(variant==='duet'?'CODENAMES · DUET':'CODENAMES · CLASSIC')+` · ${(st.gameOptions?.botDifficulty||'normal').toUpperCase()} BOTS`;$('#lobbyCode').textContent=st.code;$('#inviteUrl').value=publicInvite();$('#lobbyHint').textContent=variant==='duet'?'Invite one partner. Each side gets a private key; alternate clues and guesses.':'Invite friends to fill both teams. Seat order assigns Red Spymaster, Red Operative, Blue Spymaster, then Blue Operatives.';const list=st.seats||[];let html='';if(variant==='duet'){html=[0,1].map(side=>`<div class="lobby-team ${side?'blue':'red'}"><h3>SIDE ${side+1}</h3>${list.filter(s=>s.codenamesSide===side).map(s=>`<div class="lobby-seat"><span>${esc(s.name)}${s.isBot?' · BOT':''}</span><small>${s.connected?'Ready':'Connecting'}</small></div>`).join('')||'<small>Waiting for a player…</small>'}</div>`).join('')}else{html=['red','blue'].map(team=>`<div class="lobby-team ${team}"><h3>${team.toUpperCase()} TEAM</h3>${list.filter(s=>s.codenamesTeam===team).map(s=>`<div class="lobby-seat"><span>${esc(s.name)}${s.isBot?' · BOT':''}</span><small>${esc(s.codenamesRole||'Player')}</small></div>`).join('')||'<small>Waiting for a player…</small>'}</div>`).join('')}$('#lobbyTeams').innerHTML=html;const tools=$('#lobbyTools');tools.innerHTML='';if(st.you===st.hostId){const add=document.createElement('button');add.textContent=variant==='duet'?'Add bot partner':'Add bot';add.disabled=list.length>=(variant==='duet'?2:8);add.onclick=()=>wsSend({t:'addBot',skill:'pro'});tools.append(add);const min=variant==='duet'?2:4;const btn=$('#startBtn');btn.classList.remove('hidden');btn.disabled=list.length<min;btn.textContent=list.length<min?`Need ${min-list.length} more player${min-list.length===1?'':'s'}`:'Start mission';btn.onclick=()=>wsSend({t:'start'})}else $('#startBtn').classList.add('hidden')}
+const TEAM_PALETTE=['#f04a4b','#ff8a3d','#f7c65c','#7bd88f','#36a9e8','#7c6cf0','#e05fd8','#ff5f8f'];
+
+/* Push the room's custom team colors onto <body> as CSS variables. */
+function applyTeamColors(st){
+  const tc=st&&st.teamColors;
+  const a=tc&&tc.red?String(tc.red):null;
+  const b=tc&&tc.blue?String(tc.blue):null;
+  document.body.classList.toggle('teams-custom',!!(a||b));
+  if(a)document.body.style.setProperty('--team-a',a);else document.body.style.removeProperty('--team-a');
+  if(b)document.body.style.setProperty('--team-b',b);else document.body.style.removeProperty('--team-b');
+}
+
+function renderLobby(st){
+const variant=st.gameOptions?.variant==='duet'?'duet':'classic';
+const duet=variant==='duet';
+$('#lobbyMode').textContent=(duet?'CODENAMES · DUET':'CODENAMES · CLASSIC')+` · ${(st.gameOptions?.botDifficulty||'normal').toUpperCase()} BOTS`;
+$('#lobbyCode').textContent=st.code;$('#inviteUrl').value=publicInvite();
+$('#lobbyHint').textContent=duet?'Invite one partner. Pick your side and team color below — clues then alternate between you.':'Invite friends to fill both teams. Choose your team, role and colors below — the host can move anyone.';
+const list=st.seats||[];
+const me=st.you,isHost=me===st.hostId,editable=!!st.canSwitchTeams;
+const mySeat=list.find(s=>s.id===me)||null;
+const myKey=duet?(mySeat&&Number(mySeat.codenamesSide)===1?'blue':'red'):((mySeat&&mySeat.codenamesTeam)||'red');
+
+function seatRow(s){
+const canEdit=editable&&(s.id===me||isHost)&&!s.isBot;
+let ctrls='';
+if(canEdit){
+if(duet){
+ctrls=`<div class="seat-controls">`
++`<button type="button" class="seat-btn team-a ${s.codenamesSide===0?'on':''}" data-act="side" data-val="0" data-seat="${s.id}" aria-pressed="${s.codenamesSide===0}" ${s.codenamesSide===0?'disabled':''}>Side 1</button>`
++`<button type="button" class="seat-btn team-b ${s.codenamesSide===1?'on':''}" data-act="side" data-val="1" data-seat="${s.id}" aria-pressed="${s.codenamesSide===1}" ${s.codenamesSide===1?'disabled':''}>Side 2</button>`
++`</div>`;
+}else{
+ctrls=`<div class="seat-controls">`
++`<button type="button" class="seat-btn team-a ${s.codenamesTeam==='red'?'on':''}" data-act="team" data-val="red" data-seat="${s.id}" aria-pressed="${s.codenamesTeam==='red'}" ${s.codenamesTeam==='red'?'disabled':''}>${iconSVG('users',11)} Red</button>`
++`<button type="button" class="seat-btn team-b ${s.codenamesTeam==='blue'?'on':''}" data-act="team" data-val="blue" data-seat="${s.id}" aria-pressed="${s.codenamesTeam==='blue'}" ${s.codenamesTeam==='blue'?'disabled':''}>${iconSVG('users',11)} Blue</button>`
++`<button type="button" class="seat-btn ${s.codenamesRole==='spymaster'?'on':''}" data-act="role" data-val="spymaster" data-seat="${s.id}" ${s.codenamesRole==='spymaster'?'disabled':''}>${iconSVG('crown',11)} Spymaster</button>`
++`<button type="button" class="seat-btn ${s.codenamesRole==='operative'?'on':''}" data-act="role" data-val="operative" data-seat="${s.id}" ${s.codenamesRole==='operative'?'disabled':''}>${iconSVG('eye',11)} Operative</button>`
++`</div>`;
+}
+}
+const roleTxt=s.codenamesRole?` · ${esc(s.codenamesRole)}`:(duet&&Number.isInteger(s.codenamesSide)?` · Side ${s.codenamesSide+1}`:'');
+return `<div class="lobby-seat ${s.id===me?'mine':''}"><div class="seat-id"><span>${esc(s.name)}${s.isBot?' · BOT':''}</span><small>${s.connected?'Ready':'Connecting'}${roleTxt}</small></div>${ctrls}</div>`;
+}
+
+function swatches(key){
+const cur=(st.teamColors&&st.teamColors[key])||null;
+const canEdit=editable&&(isHost||myKey===key);
+return `<div class="seat-swatches"><span class="swatch-label">COLOR</span>`
++TEAM_PALETTE.map(c=>`<button type="button" class="swatch ${cur===c?'on':''}" style="background:${c}" data-act="color" data-team="${key}" data-color="${c}" aria-label="${key} team color ${c}" aria-pressed="${cur===c}" ${canEdit?'':'disabled'}></button>`).join('')
++`</div>`;
+}
+
+let html='';
+if(duet){
+html=[0,1].map(side=>{
+const key=side?'blue':'red';
+const members=list.filter(s=>s.codenamesSide===side);
+return `<div class="lobby-team ${key}"><h3>SIDE ${side+1}</h3>${members.map(seatRow).join('')||'<small>Waiting for a player…</small>'}${swatches(key)}</div>`;
+}).join('');
+}else{
+html=['red','blue'].map(team=>{
+const members=list.filter(s=>s.codenamesTeam===team);
+return `<div class="lobby-team ${team}"><h3>${team.toUpperCase()} TEAM</h3>${members.map(seatRow).join('')||'<small>Waiting for a player…</small>'}${swatches(team)}</div>`;
+}).join('');
+}
+$('#lobbyTeams').innerHTML=html;
+$('#lobbyTeams').onclick=(e)=>{
+const btn=e.target.closest('button[data-act]');
+if(!btn||btn.disabled)return;
+const act=btn.dataset.act;
+if(act==='team')wsSend({t:'setTeam',team:btn.dataset.val,seatId:btn.dataset.seat});
+else if(act==='side')wsSend({t:'setTeam',team:Number(btn.dataset.val),seatId:btn.dataset.seat});
+else if(act==='role')wsSend({t:'setRole',role:btn.dataset.val,seatId:btn.dataset.seat});
+else if(act==='color')wsSend({t:'setTeamColor',team:btn.dataset.team,color:btn.dataset.color});
+};
+
+const warn=$('#setupWarning');
+if(warn){
+const msg=st.setupWarning||null;
+warn.classList.toggle('hidden',!msg);
+if(msg)warn.innerHTML=`${iconSVG('warning',14)}<span>${esc(msg)}</span>`;
+}
+
+const tools=$('#lobbyTools');tools.innerHTML='';
+if(isHost){
+const add=document.createElement('button');
+add.type='button';
+add.textContent=duet?'Add bot partner':'Add bot';
+add.disabled=list.length>=(duet?2:8);
+add.onclick=()=>wsSend({t:'addBot',skill:'pro'});
+tools.append(add);
+const min=duet?2:4;
+const btn=$('#startBtn');
+btn.classList.remove('hidden');
+const short=list.length<min;
+btn.disabled=short||!!st.setupWarning;
+btn.textContent=short?`Need ${min-list.length} more player${min-list.length===1?'':'s'}`:(st.setupWarning?'Fix team setup to start':'Start mission');
+btn.onclick=()=>wsSend({t:'start'});
+}else $('#startBtn').classList.add('hidden');
+}
+
 function canSeeKey(st){return!!st.key&&(st.variant==='classic'?st.role==='spymaster':true)}
 function teamRail(st,side){const duet=st.variant==='duet';const team=duet?null:(side===0?'red':'blue');const activeClueSide=duet?(st.clue?.side??st.clueSide):null;const isActive=duet?(st.phase==='sudden'||(st.phase==='guess'?1-activeClueSide:activeClueSide)===side):st.turnTeam===team;const seatList=st.codenamesSeats||[];let title,sub,count,rows=[];if(duet){title=`SIDE ${side+1}`;sub=activeClueSide===side?(st.phase==='guess'?'CLUE GIVER':'GIVING CLUES'):(st.phase==='guess'?'OPERATIVE':'NEXT CLUE GIVER');count=st.sideRemaining?.[side]??0;for(const s of seatList.filter(x=>x.side===side))rows.push(`<div class="team-person"><i>${esc(s.name.slice(0,1).toUpperCase())}</i><span>${esc(s.name)}${s.isBot?' · BOT':''}<small>${activeClueSide===side?'Clue giver':'Operative'}</small></span></div>`)}else{title=team==='red'?'RED TEAM':'BLUE TEAM';sub=st.turnTeam===team?(st.phase==='guess'?'OPERATIVES GUESSING':'SPYMASTER TO GIVE CLUE'):'STANDBY';count=st.keysRemaining?.[team]??0;const info=st.teams?.[team]||{};rows.push(`<div class="team-person"><i class="team-role-icon">${iconSVG('crown',16)}</i><span>${esc(info.spymaster||'Waiting')}<small>SPYMASTER</small></span></div>`);for(const name of info.operatives||[])rows.push(`<div class="team-person"><i>${esc(String(name).slice(0,1).toUpperCase())}</i><span>${esc(name)}<small>OPERATIVE</small></span></div>`)}const color=side===0?'red':'blue';return`<div class="rail-head ${color} ${isActive?'active':''}"><div><b>${title}</b><small>${sub}</small></div><strong>${count}</strong></div><div class="rail-caption">${duet?'AGENTS TO FIND':'TEAM PLAYERS'}</div><div class="team-people">${rows.join('')}</div>${duet?`<div class="rail-foot">${st.foundCount||0} / 15 found</div>`:''}` }
 function isGuessingActor(st){if(!st||!['guess','sudden'].includes(st.phase))return false;if(st.phase==='sudden')return st.yourTurn;return st.yourTurn&&(st.variant==='duet'||st.role==='operative')}
 function renderGame(st){const duet=st.variant==='duet',spy=canSeeKey(st),canClue=st.phase==='clue'&&st.yourTurn,canGuess=isGuessingActor(st);const ownTeam=st.team;const botTag=(st.codenamesSeats||[]).some(s=>s.isBot)?` · ${(st.botDifficulty||'normal').toUpperCase()} BOTS`:'';$('#modeBadge').textContent=(duet?'CO-OP · DUET':'CLASSIC · '+(ownTeam||'TEAM').toUpperCase())+botTag;$('#gameHeading').textContent=st.phase==='over'?(duet?'Mission complete.':'Final reveal.'):(st.phase==='sudden'?'One last chance.':st.phase==='guess'?'Find the codenames.':'Think of a clever clue.');$('#newGameBtn').onclick=()=>location.href='/codenames';$('#redTeamRail').innerHTML=teamRail(st,0);$('#blueTeamRail').innerHTML=teamRail(st,1);$('#boardTurnLabel').textContent=st.phase==='sudden'?'FINAL SUDDEN-DEATH GUESSES':st.phase==='guess'?`${duet?'OPERATIVE':'TEAM '+(st.turnTeam||'').toUpperCase()} IS GUESSING`:`${duet?'CLUEGIVER':'SPYMASTER'} TURN`;
 $('#classicScore').classList.toggle('hidden',duet);$('#duetScore').classList.toggle('hidden',!duet);if(!duet){const teams=st.teams||{};$('#classicScore').innerHTML=['red','blue'].map(team=>`<div class="team-chip ${team} ${st.turnTeam===team?'active':''}"><b>${team.toUpperCase()}</b><span>${st.keysRemaining?.[team]??0} agents left</span></div>`).join('');$('#scoreInfo').textContent=`${st.keysRemaining?.[ownTeam]??0} targets remain`}else{$('#duetScore').innerHTML=`<span class="timer-token"><i>${iconSVG('clock',14)}</i>${st.turnsLeft} ${st.turnsLeft===1?'TURN':'TURNS'} LEFT</span><span class="agent-progress">${st.foundCount||0} / 15 agents contacted</span>`;$('#scoreInfo').textContent=`${st.foundCount||0} / 15 found`}
 const legend=$('#keyLegend');legend.classList.toggle('hidden',!spy);legend.innerHTML=spy?(duet?`<span class="legend-pill green">${iconSVG('target',14)} Agent for your partner</span><span class="legend-pill danger">${iconSVG('skull',14)} Assassin</span><span class="legend-pill">${iconSVG('person',14)} Bystander</span>`:`<span class="legend-pill red">${iconSVG('target',14)} Red agent</span><span class="legend-pill blue">${iconSVG('target',14)} Blue agent</span><span class="legend-pill">${iconSVG('person',14)} Bystander</span><span class="legend-pill danger">${iconSVG('skull',14)} Assassin</span>`):'';
-$('#wordGrid').innerHTML=(st.board||[]).map((card,i)=>{const key=spy?st.key?.[i]:null;let cls='';if(duet){if(card.revealed==='assassin')cls='reveal-assassin';else if((st.found||[]).includes(i))cls='reveal-agent';else if(spy&&key==='agent')cls='spy-green';else if(spy&&key==='assassin')cls='spy-assassin';else if(card.revealed==='bystander')cls='marked-bystander'}else{if(card.revealed==='red'||card.revealed==='blue'||card.revealed==='neutral'||card.revealed==='assassin')cls='reveal-'+card.revealed;else if(key)cls='spy-'+(key==='neutral'?'neutral':key)}const clickable=canGuess&&(duet?!((st.found||[]).includes(i)):!card.revealed);const pop=st.lastAction?.type==='guess'&&st.lastAction.index===i;const mark=duet?(card.revealed==='assassin'?'skull':(st.found||[]).includes(i)?'checkCircle':key==='agent'&&spy?'target':key==='assassin'&&spy?'skull':card.revealed==='bystander'?'person':''):card.revealed==='assassin'?'skull':card.revealed==='red'||card.revealed==='blue'?'target':card.revealed==='neutral'?'person':key==='assassin'?'skull':key?'target':'';return`<button class="word-card ${cls} ${clickable?'clickable':''} ${pop?'reveal-pop':''}" data-index="${i}" ${clickable?'':'disabled'}><span>${esc(card.word)}</span>${mark?`<i class="word-mark mark-${mark}" aria-hidden="true">${iconSVG(mark,14)}</i>`:''}</button>`}).join('');
+$('#wordGrid').innerHTML=(st.board||[]).map((card,i)=>{const key=spy?st.key?.[i]:null;let cls='';if(duet){if(card.revealed==='assassin')cls='reveal-assassin';else if((st.found||[]).includes(i))cls='reveal-agent';else if(spy&&key==='agent')cls='spy-green';else if(spy&&key==='assassin')cls='spy-assassin';else if(card.revealed==='bystander')cls='marked-bystander'}else{if(card.revealed==='red'||card.revealed==='blue'||card.revealed==='neutral'||card.revealed==='assassin')cls='reveal-'+card.revealed;else if(key)cls='spy-'+(key==='neutral'?'neutral':key)}const clickable=canGuess&&(duet?!((st.found||[]).includes(i)):!card.revealed);const pop=st.lastAction?.type==='guess'&&st.lastAction.index===i;const mark=duet?(card.revealed==='assassin'?'skull':(st.found||[]).includes(i)?'checkCircle':key==='assassin'&&spy?'skull':card.revealed==='bystander'?'person':''):card.revealed==='assassin'?'skull':card.revealed==='neutral'?'person':key==='assassin'?'skull':'';return`<button class="word-card ${cls} ${clickable?'clickable':''} ${pop?'reveal-pop':''}" data-index="${i}" ${clickable?'':'disabled'}><span>${esc(card.word)}</span>${mark?`<i class="word-mark mark-${mark}" aria-hidden="true">${iconSVG(mark,14)}</i>`:''}</button>`}).join('');
 for(const btn of $$('.word-card.clickable'))btn.onclick=()=>{S.selected=Number(btn.dataset.index);wsSend({t:'codenamesAction',action:{t:'guess',index:S.selected}})};
 const active=st.activeName||'the other team';const status=$('#turnStatus');if(st.phase==='over')status.textContent=duet?(st.won==='team'?'Both agents made it home. Mission success.':'Mission compromised. The assassin found you.'):`${(st.won||'').toUpperCase()} TEAM WINS`;else if(st.phase==='sudden')status.textContent='Sudden death — guess any remaining agent; one wrong choice loses.';else if(canClue)status.textContent=duet?'Your clue. Help your partner find the green agents.':`Your clue — ${st.turnTeam.toUpperCase()} Spymaster.`;else if(canGuess)status.textContent=duet?`Your guess — clue from ${active}.`:`Your team guesses from ${active}'s clue.`;else if(st.phase==='clue')status.textContent=duet?`${active} is choosing a clue…`:`${st.turnTeam.toUpperCase()} Spymaster ${active} is thinking…`;else status.textContent=duet?`${active} is guessing…`:`${st.turnTeam.toUpperCase()} team is guessing…`;
 const clue=$('#clueDisplay');clue.classList.toggle('hidden',!st.clue);clue.innerHTML=st.clue?`<small>${esc(st.clue.by===st.you?'YOUR CLUE':`CLUE · ${st.variant==='classic'?(st.clue.team||'').toUpperCase():`SIDE ${(st.clue.side||0)+1}`}`)}</small>${esc(st.clue.word)} <span>${st.clue.number}</span>`:'';

@@ -26,6 +26,7 @@ const S = {
   lastMoveNo: 0,
   animatedMoveNo: -1,   // moveNo whose blink/gone fx has already played
   prevChips: null,      // board chip map from the previous render (new-chip fx)
+  prevSeqCount: null,   // completed-sequence count from the previous render (milestone fx)
   peekOpen: 0,          // preview counters for the hint line
   peekRemove: 0,
   retries: 0,
@@ -571,6 +572,42 @@ function onWin(team) {
   confetti();
 }
 
+/* Fired the moment a team locks in its first sequence. Kept separate from
+   onWin() so the win celebration is not double-played on the same move. */
+function onSequenceMilestone(team) {
+  const label = teamName(team);
+  // 1. confetti burst — smaller than the win burst, same palette
+  const colors = ['#f6c453', '#ff5b5b', '#4d9fff', '#34d399', '#c084fc'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.background = colors[i % colors.length];
+    el.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+    el.style.animationDelay = (Math.random() * 0.5) + 's';
+    el.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4600);
+  }
+  // 2. voice announcement — respects the same toggle as turn/chat speech
+  speakText(`${label} — first sequence!`, true);
+  // 3. a short-lived banner over the board
+  let banner = document.getElementById('seqMilestone');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'seqMilestone';
+    banner.className = 'seq-milestone';
+    document.body.appendChild(banner);
+  }
+  banner.style.setProperty('--milestone-color', teamColor(team));
+  banner.textContent = `${label} — first sequence!`;
+  banner.classList.remove('show');
+  void banner.offsetWidth; // restart the CSS animation
+  banner.classList.add('show');
+  clearTimeout(banner._t);
+  banner._t = setTimeout(() => banner.classList.remove('show'), 3200);
+}
+
 /* ================= render ================= */
 
 function render() {
@@ -861,6 +898,20 @@ function myTeam() {
 function renderGame() {
   const st = S.st;
   const myT = myTeam();
+
+  // ---- first-sequence milestone -------------------------------------
+  // s.sequences is reset whenever a game starts, so a fresh state has no
+  // stored count: adopt it silently rather than firing a false celebration.
+  const seqs = (st.sequences || []).map(q => q.team);
+  const prev = S.prevSeqCount;
+  if (prev) {
+    for (const t of seqs) {
+      if ((prev.filter(x => x === t).length || 0) < 1 && seqs.filter(x => x === t).length >= 1) {
+        onSequenceMilestone(t);
+      }
+    }
+  }
+  S.prevSeqCount = seqs;
 
   // turn banner
   const banner = $('#turnBanner');

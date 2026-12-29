@@ -1582,7 +1582,7 @@ input { font: inherit; color: var(--text); }
 }
 @media (max-width: 560px) {
   .view { padding: 14px 10px 80px; }
-  #topbar { flex-wrap: wrap; gap: 6px 10px; }
+  #topbar { flex-wrap: nowrap; gap: 6px; min-width: 0; }
   .top-mid { order: 3; flex-basis: 100%; }
   .top-actions .ghost { padding: 6px 9px; font-size: 12px; }
   .card { padding: 18px 16px; }
@@ -1792,3 +1792,87 @@ body.sequence-fullscreen #board{max-width:100%;max-height:100%;margin:auto}
 body.sequence-fullscreen #handArea{flex:0 0 auto;width:min(100%,780px);max-width:100%;margin:6px auto 0;padding:0 2px max(2px,env(safe-area-inset-bottom))}
 body.sequence-fullscreen #hand{width:100%;min-height:0;padding:4px 2px 2px;gap:clamp(2px,1vw,8px)}
 body.sequence-fullscreen #hand .card{max-width:62px}
+
+/* ================================================================
+   CHIP + BOARD FIXES
+   1. rounder, more tactile tokens
+   2. completed sequences read at a glance (kept calm + static — the
+      existing "no glow / no pulse" rule for .sequence-cell is honoured)
+   3. more board in immersive (fullscreen) play
+   4. first-sequence milestone banner
+   ================================================================ */
+
+/* --- 1. chunkier chip ------------------------------------------------ */
+.cell .chip {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1 / 1;
+  height: 86%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.62),
+    inset 0 0 0 3.5px rgba(0, 0, 0, 0.30),
+    0 2px 7px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+/* keep the "just played" pop animation on top of the centering transform */
+.cell .chip.new-chip { animation: chipInPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* --- 2. completed sequence = a bold team-coloured band on the token ---- */
+.cell.sequence-cell .chip::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 34%;
+  margin-top: -17%;
+  border-radius: 999px;
+  background: var(--seq-color, #f6c453);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 3px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.cell.sequence-cell .chip { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), inset 0 0 0 3.5px rgba(0, 0, 0, 0.30), 0 2px 8px rgba(0, 0, 0, 0.6); }
+/* the whole run reads as one connected line */
+.cell.sequence-cell { outline-color: var(--seq-color, #f6c453); }
+
+/* --- 3. more board in immersive play --------------------------------- */
+body.sequence-fullscreen #boardWrap { flex: 1 1 auto; }
+body.sequence-fullscreen #handArea { margin-top: 2px; padding-top: 0; }
+body.sequence-fullscreen .hand-lock,
+body.sequence-fullscreen .sequence-pick-note { font-size: 10px; }
+
+/* --- 4. first-sequence milestone ------------------------------------- */
+.seq-milestone {
+  position: fixed;
+  left: 50%;
+  top: 14vh;
+  transform: translate(-50%, -8px) scale(0.94);
+  z-index: 10000;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, #14203a, #0d1728);
+  color: #fff6bf;
+  font-weight: 900;
+  font-size: clamp(13px, 2.6vw, 18px);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--milestone-color, #f6c453), 0 12px 34px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.seq-milestone.show { animation: seqMilestonePop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes seqMilestonePop {
+  0%   { opacity: 0; transform: translate(-50%, -8px) scale(0.94); }
+  10%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
+}
+
+@keyframes chipInPop {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.4; }
+  to   { transform: translate(-50%, -50%) scale(1); }
+}

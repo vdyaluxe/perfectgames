@@ -12,3 +12,65 @@
 @media(max-width:1050px){.game-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.95fr)}.social-panel{grid-column:1/-1;position:static;max-height:450px}}
 @media(max-width:760px){.game-grid{grid-template-columns:1fr}.social-panel{grid-column:1;max-height:520px}.top-actions{gap:5px}.tool-btn.icon-btn{width:32px;height:32px}}
 .hero-art{width:min(100%,680px);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:20px}
+
+/* ================================================================
+   SKIP-BO BOARD + CARD CONSOLIDATION
+   .game-grid had five competing column definitions and .card-center
+   had nine competing font sizes left over from earlier patch rounds.
+   This block settles both with an #gameView prefix so the board has
+   one layout and every card one face.
+   ================================================================ */
+
+/* ---- board ---- */
+#gameView .game-grid{
+  grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);
+  gap:14px;
+  align-items:start;
+}
+@media(min-width:1120px){
+  #gameView .game-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.9fr) 280px}
+}
+@media(max-width:860px){
+  #gameView .game-grid{grid-template-columns:minmax(0,1fr)}
+}
+#gameView .table-card{padding:13px;border-radius:16px}
+#gameView .buildings{gap:8px;margin:12px 0 14px}
+#gameView .player-zones{gap:11px}
+
+/* ---- one card face: coloured stock, white rim, white centre pill ---- */
+#gameView .sb-card{
+  border-radius:11px;
+  border:3px solid #f7f5e8;
+  box-shadow:0 5px 13px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.16);
+}
+#gameView .sb-card .corner{
+  left:5px;top:3px;font-size:11px;line-height:1;
+  color:#fff;font-weight:1000;text-shadow:0 1px 3px rgba(0,0,0,.55);
+}
+#gameView .sb-card .card-center{
+  z-index:1;
+  font-size:30px;line-height:1;font-weight:1000;letter-spacing:-.03em;
+  color:#12314a;text-shadow:none;
+  background:#fff;border-radius:999px;
+  padding:9px 6px;min-width:54%;text-align:center;
+  transform:rotate(-8deg);
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+#gameView .sb-card.mini .card-center{font-size:17px;padding:5px 4px}
+#gameView .sb-card.wild .card-center{
+  font-size:11px;line-height:1.15;letter-spacing:.02em;padding:6px 5px;
+}
+#gameView .sb-card.selected{
+  transform:translateY(-8px);
+  box-shadow:0 12px 24px rgba(0,0,0,.55),0 0 0 3px #f4cb35;
+}
+/* hand stays a tidy wrapping row */
+#gameView .hand{
+  display:flex;flex-wrap:wrap;gap:8px;
+  align-items:flex-end;justify-content:center;
+  min-height:116px;padding:10px 3px 3px;
+}
+@media(max-width:560px){
+  #gameView .hand{gap:5px;min-height:104px}
+  #gameView .sb-card .card-center{font-size:24px;padding:7px 5px}
+}

@@ -14,7 +14,7 @@
  * ever sees http(s) requests, so realtime play is unaffected.
  * ============================================================ */
 
-const CACHE_VERSION = 'pg-v16';
+const CACHE_VERSION = 'pg-v21';
 const OFFLINE_URL = '/offline.html';
 
 // Small shell so the hub + offline page can render without a network hit.
@@ -29,7 +29,6 @@ const PRECACHE_URLS = [
   '/shared/vendor/qrcode.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/images/perfectgames-wordmark.webp',
   '/images/perfectgames-symbol.webp',
 ];
 

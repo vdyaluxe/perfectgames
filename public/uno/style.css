@@ -1068,3 +1068,79 @@ body,button,input,select,textarea{font-family:var(--font-display)}
 .uno-wild-emblem{display:block;width:74%;height:74%;filter:drop-shadow(0 1px 2px #1117)}
 .hcard .u-tag,.ucard .u-tag{font-family:var(--font-display);font-weight:950;letter-spacing:.1em}
 @media(max-width:560px){.hcard .u-val{font-size:clamp(13px,4.7vw,18px)}.hcard .u-corner{font-size:clamp(7px,2.5vw,9px)}}
+
+/* ================================================================
+   UNO BOARD + CARD REDESIGN
+   The card rules had accumulated many overlapping layers (print-face,
+   oval, gradient-text, mobile...). This block wins them all with an
+   #gameView prefix and settles on ONE face: the Phase 10 card look —
+   white stock, ink-coloured value, coloured corner triangles.
+   ================================================================ */
+
+/* ---- table ---- */
+#gameView #table{
+  gap:clamp(18px,5vw,46px);
+  padding:clamp(14px,3vw,26px);
+  border-radius:16px;
+  border:1px solid #ffffff14;
+  background:radial-gradient(ellipse at 50% 42%,#1b3a5c 0%,#12233a 62%,#0c1828 100%);
+  box-shadow:inset 0 2px 26px rgba(0,0,0,.45);
+}
+#gameView #handArea{margin-top:14px}
+
+/* ---- one card face for discard, draw pile and hand ---- */
+#gameView .ucard,
+#gameView .hcard{
+  background:#fdfdfb;
+  color:var(--u-ink,#101522);
+  border:1px solid #cfd4e0;
+  border-radius:10px;
+  box-shadow:0 6px 16px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.9);
+  overflow:hidden;
+  text-shadow:none;
+}
+/* coloured corner triangles, exactly like the Phase 10 card */
+#gameView .ucard::before,#gameView .ucard::after,
+#gameView .hcard::before,#gameView .hcard::after{
+  content:"";position:absolute;width:34%;height:34%;
+  background:var(--u-ink,#101522);z-index:0;
+}
+#gameView .ucard::before,#gameView .hcard::before{top:0;left:0;clip-path:polygon(0 0,100% 0,0 100%)}
+#gameView .ucard::after,#gameView .hcard::after{right:0;bottom:0;clip-path:polygon(100% 100%,0 100%,100% 0)}
+
+#gameView .u-corner{
+  color:#fff;text-shadow:none;z-index:2;
+  font-weight:950;line-height:1.05;
+}
+#gameView .u-val{
+  background:none;background-clip:border-box;-webkit-background-clip:border-box;
+  color:var(--u-ink,#101522);
+  -webkit-text-fill-color:currentColor;
+  border:0;box-shadow:none;text-shadow:none;
+  width:auto;height:auto;border-radius:0;
+  transform:none;
+  font-size:38px;letter-spacing:-.02em;z-index:2;
+  filter:none;
+}
+#gameView .u-tag{
+  background:var(--u-ink,#101522);color:#fff;
+  text-shadow:none;z-index:2;letter-spacing:.1em;
+}
+/* wild / wild+4 keep the four-colour face */
+#gameView .ucard.c-wild,#gameView .hcard.c-wild{
+  background:linear-gradient(135deg,#e84553 0 25%,#efb62a 25% 50%,#17824f 50% 75%,#1854a6 75%);
+  --u-ink:#ffffff;
+  border-color:#ffffffcc;
+}
+#gameView .ucard.c-wild::before,#gameView .hcard.c-wild::before,
+#gameView .ucard.c-wild::after,#gameView .hcard.c-wild::after{background:#0d1424}
+#gameView .ucard.c-wild .u-val,#gameView .hcard.c-wild .u-val{color:#fff;-webkit-text-fill-color:#fff}
+#gameView .ucard.c-wild .u-tag,#gameView .hcard.c-wild .u-tag{background:#0d1424}
+
+/* hand cards slightly smaller than the discard card, same face */
+#gameView .hcard{font-size:13px}
+#gameView .hcard .u-val{font-size:30px}
+@media(max-width:560px){
+  #gameView .hcard .u-val{font-size:22px}
+  #gameView .ucard .u-val{font-size:30px}
+}

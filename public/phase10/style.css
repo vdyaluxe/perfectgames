@@ -130,3 +130,72 @@
 .laid-empty{padding:10px;border:1px dashed #ffffff1a;border-radius:9px;color:#8293ad;font-size:10px;text-align:center}
 @media(max-width:620px){.laid-player{padding:9px}.laid-player-head{margin-bottom:6px}.laid-title{font-size:11px}.group-row{gap:4px;padding:5px}.group-row .mini-card{width:42px;height:60px}.group-row .mini-card strong{font-size:25px}}
 .phase10-cover{width:min(100%,680px);max-width:100%;height:auto;aspect-ratio:16/9;margin:0 auto 16px;border-radius:20px;background:#11162c}.phase10-cover img{display:block;width:100%;height:100%;object-fit:cover;background:transparent}@media(max-width:620px){.hero{width:100%;padding-left:0;padding-right:0}.phase10-cover{width:100%;border-radius:15px}.phase10-cover img{object-fit:cover}}
+
+
+
+/* ================================================================
+   POSTER FRAME + ROOM PAGE
+   Phase 10 used the same <figure class="mode-cover"> markup as
+   Sequence but never got the frame rule, so the poster rendered
+   bare. Copy Sequence's treatment so both home pages match.
+   ================================================================ */
+.mode-cover{
+  margin:0 auto 13px;overflow:hidden;position:relative;
+  border-radius:16px;border:1px solid rgba(255,255,255,.23);
+  background:#f9f9f9;box-shadow:0 13px 36px rgba(0,0,0,.42);
+}
+.mode-cover img{display:block;width:100%;height:100%;object-fit:contain}
+.phase10-cover img{object-fit:cover;background:transparent}
+
+/* header -> poster gap was main padding + a 35px hero margin (~63px) */
+.hero{margin:0 auto;padding:6px 18px 20px}
+main{padding-top:18px}
+
+/* ---------------- room / lobby page ---------------- */
+.lobby{margin:0 auto;align-items:start}
+.player-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:20px 22px;box-shadow:0 18px 44px #00000066;
+}
+.player-card h3{
+  margin:0 0 14px;padding-bottom:11px;border-bottom:1px solid var(--line);
+  font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+}
+.player-card h3 span{color:var(--mint)}
+.player-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin-bottom:8px;border-radius:10px;
+  background:#ffffff08;border:1px solid var(--line);
+}
+.player-row:last-child{margin-bottom:0}
+.btn.primary{
+  background:linear-gradient(135deg,#f8c76a,#e8a93c);color:#1a1405;
+  font-weight:900;box-shadow:0 8px 22px #e8a93c33;
+}
+.btn.primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.btn.ghost{background:#ffffff0d;border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:#ffffff18}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.shareline{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  padding:9px 14px;border-radius:10px;
+  background:#ffffff08;border:1px solid var(--line);
+  font-size:12.5px;color:var(--mint);overflow-wrap:anywhere;
+}
+
+/* The room view's left column was still bare text sitting next to a
+   finished player card. Match it so both halves read as one unit. */
+.lobby>div:first-child{
+  background:linear-gradient(145deg,#202e49,#172238);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:20px 22px;
+  box-shadow:0 18px 44px #00000066;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-width:0;
+}
+@media(max-width:720px){
+  .lobby>div:first-child{padding:16px}
+}

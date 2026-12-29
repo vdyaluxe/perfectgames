@@ -98,6 +98,23 @@ function handleChatUpdate(chat) {
 }
 function action(move) { send({ t: 'phase10Action', action: move, as: S.st?.isLocal ? currentSeat()?.id : undefined }); }
 function currentSeat() { const state = S.st; return state?.seats.find(seat => seat.id === state.turn) || state?.seats[state.turnIdx] || null; }
+/* Display order for the hand: numbers ascending, then Skip, then Wild.
+   Sorting a copy only — state.hand order is left untouched so selection
+   uids and the draw animation stay exactly as they were. */
+function handSortKey(card) {
+  const typeOrder = { number: 0, skip: 1, wild: 2 };
+  const colorOrder = { R: 0, Y: 1, G: 2, B: 3 };
+  return [typeOrder[card.type] ?? 3, colorOrder[card.color] ?? 9, card.value ?? 99];
+}
+
+function sortedHand() {
+  return currentHand().slice().sort((a, b) => {
+    const ka = handSortKey(a), kb = handSortKey(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return 0;
+  });
+}
+
 function currentHand() {
   const state = S.st;
   if (!state || S.passLock) return [];
@@ -192,7 +209,7 @@ function renderGame() {
   $('#playersBoard').innerHTML = state.seats.map(seat => `<div class="seat ${seat.id === state.turn && state.phase === 'playing' ? 'active' : ''}"><div class="seat-top"><span>${esc(seat.name)}${seat.id === state.you ? ' · You' : ''}</span><span>${seat.handCount} 🂠</span></div><div class="seat-meta"><span>Phase ${Math.min(10, seat.phaseNo)}</span><span>${seat.score} pts total</span></div><div class="progress"><i style="width:${Math.min(100, (seat.phaseIndex || 0) * 10)}%"></i></div><div class="seat-meta"><span>${seat.laidThisRound ? 'Phase laid ✓' : 'Working on phase'}</span><span>Round +${seat.roundScore || 0}</span></div></div>`).join('');
   const me = state.isLocal ? activeSeat : state.seats.find(seat => seat.id === state.you);
   const canAct = state.phase === 'playing' && (state.isLocal || state.turn === state.you) && !S.passLock;
-  const hand = currentHand();
+  const hand = sortedHand();
   const phaseNo = Math.min(10, (me?.phaseIndex || 0) + 1), phase = state.phaseDefs?.[phaseNo - 1];
   $('#phaseTitle').textContent = `Phase ${phaseNo} · ${phase?.name || ''}`;
   $('#phaseHint').textContent = me?.laidThisRound ? 'Phase down! Shed cards by adding matching cards to laid groups.' : `Find ${phase?.cards || ''} cards that make this phase, then lay them together.`;

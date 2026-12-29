@@ -612,6 +612,9 @@ function renderHand() {
 
 function renderFeed() {
   const feed = $('#feedStrip');
+  // The move log lives in the side panel's "Moves" tab; the board strip was
+  // removed so the log no longer duplicates below the hand cards.
+  if (!feed) return;
   feed.innerHTML = '';
   for (const l of (S.st.log || []).slice(-5)) {
     const item = document.createElement('div');

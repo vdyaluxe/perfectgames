@@ -110,6 +110,7 @@ function createRoom(type, options = {}) {
     botTimer: null,
     phase10Timer: null,
     local: false,       // hotseat: all seats share this one device
+    teamColors: { red: null, blue: null }, // codenames custom team colors (null = default)
     createdAt: Date.now(),
     lastActive: Date.now(),
   };
@@ -151,6 +152,19 @@ function assignDefaultCodenames(room) {
     if (i >= 4) { if (team === 'red') redOps++; else blueOps++; }
     s.codenamesTeam = team; s.codenamesRole = role; s.codenamesSide = null;
   });
+}
+
+/* Classic Codenames needs exactly one Spymaster and at least one Operative per team. */
+function codenamesCompositionProblem(room) {
+  for (const team of ['red', 'blue']) {
+    const members = room.seats.filter(s => s.codenamesTeam === team);
+    if (!members.length) return `The ${team} team has no players. Move someone onto the ${team} team.`;
+    const spies = members.filter(s => s.codenamesRole === 'spymaster');
+    if (spies.length === 0) return `The ${team} team needs a Spymaster. Set one player's role to Spymaster.`;
+    if (spies.length > 1) return `The ${team} team has ${spies.length} Spymasters - only one is allowed.`;
+    if (!members.some(s => s.codenamesRole === 'operative')) return `The ${team} team needs at least one Operative.`;
+  }
+  return null;
 }
 
 let seatCounter = 1;
@@ -288,7 +302,9 @@ function pubState(room, viewerSeatId) {
     chat: room.chat.slice(-50),
     moveNo: room.game ? room.game.moveNo : 0,
     isLocal: !!room.local,
-    canSwitchTeams: room.type === 'sequence' && !room.game && room.seats.length % 2 === 0 && room.seats.length >= 4,
+    teamColors: room.type === 'codenames' ? (room.teamColors || { red: null, blue: null }) : undefined,
+    setupWarning: room.type === 'codenames' && !room.game ? codenamesCompositionProblem(room) : null,
+    canSwitchTeams: room.type === 'codenames' ? !room.game : (room.type === 'sequence' && !room.game && room.seats.length % 2 === 0 && room.seats.length >= 4),
   };
   if (room.type === 'ludo') return Object.assign(st, ludoPub(room));
   if (room.type === 'monopolydeal') return room.game ? Object.assign(st, monopolyDeal.publicState(room.game, viewerSeatId, room.local)) : st;
@@ -670,6 +686,24 @@ wss.on('connection', (ws) => {
       }
       case 'setTeam': {
         if (!room || !mySeat || room.game) return;
+        if (room.type === 'codenames') {
+          const cseat = msg.seatId ? seatOf(room, String(msg.seatId)) : mySeat;
+          if (!cseat) return;
+          if (msg.seatId && msg.seatId !== mySeat.id && mySeat.id !== room.hostId) {
+            sendErr(ws, 'Only the host can move other players.'); return;
+          }
+          if (room.options?.variant === 'duet') {
+            const cside = Number(msg.team) === 1 ? 1 : 0;
+            if (cseat.codenamesSide === cside) return;
+            cseat.codenamesSide = cside;
+          } else {
+            const cteam = msg.team === 'blue' ? 'blue' : 'red';
+            if (cseat.codenamesTeam === cteam) return;
+            cseat.codenamesTeam = cteam;
+          }
+          broadcast(room);
+          break;
+        }
         if (room.type !== 'sequence') return;
         const n = room.seats.length;
         if (room.type === 'sequence' && (n % 2 !== 0 || n < 4)) return; // solo mode or 1v1 — no switching
@@ -693,6 +727,37 @@ wss.on('connection', (ws) => {
             }
           }
         }
+        broadcast(room);
+        break;
+      }
+      case 'setRole': {
+        if (!room || !mySeat || room.game) return;
+        if (room.type !== 'codenames') return;
+        const rduet = room.options?.variant === 'duet';
+        const rrole = String(msg.role || '');
+        const rallowed = rduet ? ['cluegiver', 'operative'] : ['spymaster', 'operative'];
+        if (!rallowed.includes(rrole)) return;
+        const rseat = msg.seatId ? seatOf(room, String(msg.seatId)) : mySeat;
+        if (!rseat) return;
+        if (msg.seatId && msg.seatId !== mySeat.id && mySeat.id !== room.hostId) {
+          sendErr(ws, "Only the host can change another player's role."); return;
+        }
+        if (rseat.codenamesRole === rrole) return;
+        rseat.codenamesRole = rrole;
+        broadcast(room);
+        break;
+      }
+      case 'setTeamColor': {
+        if (!room || !mySeat || room.game) return;
+        if (room.type !== 'codenames') return;
+        const cteam2 = msg.team === 'blue' ? 'blue' : 'red';
+        if (msg.seatId && msg.seatId !== mySeat.id && mySeat.id !== room.hostId) {
+          sendErr(ws, "Only the host can change another team's color."); return;
+        }
+        const ccolor = String(msg.color || '');
+        if (!/^#[0-9a-fA-F]{6}$/.test(ccolor)) { sendErr(ws, 'Pick a valid color.'); return; }
+        room.teamColors = room.teamColors || { red: null, blue: null };
+        room.teamColors[cteam2] = ccolor.toLowerCase();
         broadcast(room);
         break;
       }
@@ -749,6 +814,10 @@ wss.on('connection', (ws) => {
         if (room.type === 'openmic') { sendErr(ws, 'Open Mic is live as soon as friends join; it does not need a start button.'); return; }
         const minimum = room.type === 'codenames' ? (room.options?.variant === 'duet' ? 2 : 4) : 2;
         if (room.seats.length < minimum) { sendErr(ws, room.type === 'codenames' && room.options?.variant !== 'duet' ? 'Classic Codenames needs four players or bots: one Spymaster and one Operative per team.' : `Need at least ${minimum} players (add a bot or share the link).`); return; }
+        if (room.type === 'codenames' && room.options?.variant !== 'duet') {
+          const problem = codenamesCompositionProblem(room);
+          if (problem) { sendErr(ws, problem); return; }
+        }
         startGame(room);
         broadcast(room);
         break;

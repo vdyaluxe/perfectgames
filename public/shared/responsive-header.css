@@ -15,14 +15,33 @@
   flex: 0 1 auto;
   min-width: 0;
   line-height: 1;
+  gap: 9px;
+  --brand-h: 35px;
 }
 .pg-app-header .brand-logo {
   display: block;
-  width: min(150px, 40vw) !important;
-  max-height: 31px;
-  height: auto;
+  flex: none;
+  height: var(--brand-h);
+  width: auto;
+  max-height: none;
   object-fit: contain;
 }
+/* Wordmark is HTML text so it can be sized to exactly the icon's height. */
+.pg-app-header .brand-word {
+  height: var(--brand-h);
+  line-height: var(--brand-h);
+  font-size: calc(var(--brand-h) * 0.62);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* One wordmark everywhere: Phase 10's typeface + its exact ink colour.
+     Every page used to inherit a different body font and a different
+     near-white (--ink vs --text), so the logo drifted screen to screen. */
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #f5f7ff;
+}
+.pg-app-header .brand-word .brand-games { color: #f7ca63; }
 .pg-app-header .top-actions.pg-header-actions,
 .pg-app-header .header-tools.pg-header-actions {
   display: flex;
@@ -68,7 +87,7 @@
 
 @media (max-width: 560px) {
   .pg-app-header { padding-inline: 10px !important; gap: 6px; }
-  .pg-app-header .brand-logo { width: min(132px, 38vw) !important; max-height: 28px; }
+  .pg-app-header .brand { --brand-h: 31px; gap: 7px; }
   .pg-header-toggle { display: grid; flex-basis: 32px; width: 32px; height: 32px; margin-left: 0; }
   .pg-app-header .pg-header-quick { gap: 4px; }
   .pg-app-header .pg-header-quick .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
@@ -100,8 +119,26 @@
 
 @media (max-width: 360px) {
   .pg-app-header { gap: 4px; padding-inline: 7px !important; }
-  .pg-app-header .brand-logo { width: min(100px, 37vw) !important; max-height: 25px; }
+  .pg-app-header .brand { --brand-h: 28px; gap: 6px; }
   .pg-header-toggle { flex-basis: 30px; width: 30px; height: 30px; }
   .pg-app-header .pg-header-quick { gap: 3px; }
   .pg-app-header .pg-header-quick .icon-btn { width: 28px; height: 28px; }
 }
+
+/* Very narrow phones: one more logo step so the wordmark, the quick
+   controls and the hamburger all stay on a single header row. */
+@media (max-width: 400px) {
+  .pg-app-header .brand { --brand-h: 26px; gap: 5px; }
+  .pg-app-header { gap: 3px; padding-inline: 6px !important; }
+  .pg-app-header .pg-header-quick { gap: 3px; }
+  .pg-app-header .pg-header-quick .icon-btn { width: 27px; height: 27px; border-radius: 8px; }
+  .pg-header-toggle { flex-basis: 29px; width: 29px; height: 29px; }
+}
+
+/* ================================================================
+   ICON-ONLY GAME LOGO
+   Game home and board screens show the app icon by itself; the
+   "Perfect Games" wordmark lives on the hub (header + footer) only.
+   ================================================================ */
+.pg-app-header .brand-word { display: none; }
+.pg-app-header .brand { gap: 0; }
