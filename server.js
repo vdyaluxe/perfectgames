@@ -191,6 +191,8 @@ function createRoom(type, options = {}, forcedCode = null) {
     local: false,       // hotseat: all seats share this one device
     linkedGameCode: null, // set only on an Open Mic room created for a game room
     teamColors: { red: null, blue: null }, // codenames custom team colors (null = default)
+    sequenceTeamColors: [null, null, null, null, null, null], // sequence custom chip colors by team/player index (null = default)
+    sequenceChipSize: null, // sequence board-wide chip size (percent of card width; null = default 72)
     createdAt: Date.now(),
     lastActive: Date.now(),
   };
@@ -228,6 +230,22 @@ function ensureLinkedVoiceRoom(msg) {
   room.linkedGameCode = gameCode;
   return room;
 }
+
+const DEFAULT_SEQUENCE_TEAM_COLORS = ['#ff5b5b', '#4d9fff', '#34d399', '#f6c453', '#c084fc', '#fb923c'];
+const sanitizeSequenceTeamColors = raw => Array.from({ length: 6 }, (_, i) => {
+  const c = String(raw?.[i] || '').toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(c) ? c : null;
+});
+const sequenceColorIndices = room => (room.seats.length >= 2 && room.seats.length % 2 === 0 ? [0, 1] : room.seats.map((_, i) => i).slice(0, 6));
+function effectiveSequenceTeamColors(room) {
+  const custom = sanitizeSequenceTeamColors(room.sequenceTeamColors);
+  return custom.map((c, i) => c || DEFAULT_SEQUENCE_TEAM_COLORS[i]);
+}
+const DEFAULT_SEQUENCE_CHIP_SIZE = 72;
+const sanitizeSequenceChipSize = v => {
+  const n = Number(v);
+  return v !== null && v !== undefined && v !== '' && Number.isFinite(n) ? Math.max(40, Math.min(96, Math.round(n))) : null;
+};
 
 const seatOf = (room, seatId) => room.seats.find(x => x.id === seatId);
 
@@ -416,6 +434,8 @@ function pubState(room, viewerSeatId) {
     moveNo: room.game ? room.game.moveNo : 0,
     isLocal: !!room.local,
     teamColors: room.type === 'codenames' ? (room.teamColors || { red: null, blue: null }) : undefined,
+    sequenceTeamColors: room.type === 'sequence' ? sanitizeSequenceTeamColors(room.sequenceTeamColors) : undefined,
+    sequenceChipSize: room.type === 'sequence' ? sanitizeSequenceChipSize(room.sequenceChipSize) : undefined,
     setupWarning: room.type === 'codenames' && !room.game ? codenamesCompositionProblem(room) : null,
     canSwitchTeams: room.type === 'codenames' ? !room.game : (room.type === 'sequence' && !room.game && room.seats.length % 2 === 0 && room.seats.length >= 4),
   };
@@ -873,7 +893,27 @@ wss.on('connection', (ws) => {
         break;
       }
       case 'setTeamColor': {
-        if (!room || !mySeat || room.game) return;
+        if (!room || !mySeat) return;
+        if (room.game && room.type !== 'sequence') return; // sequence colors can change live on the board
+        const scolor = String(msg.color || '').toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(scolor)) { sendErr(ws, 'Pick a valid color.'); return; }
+        if (room.type === 'sequence') {
+          const idx = Number(msg.team);
+          if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
+          const active = sequenceColorIndices(room);
+          if (!active.includes(idx)) { sendErr(ws, 'That chip color is not used in this game yet.'); return; }
+          const teamsMode = room.seats.length >= 2 && room.seats.length % 2 === 0;
+          const myIndex = teamsMode && mySeat.team >= 0 ? mySeat.team : room.seats.indexOf(mySeat);
+          const allowed = room.local ? mySeat.id === room.hostId : (mySeat.id === room.hostId || myIndex === idx);
+          if (!allowed) { sendErr(ws, "Only the host or a player on that team can change its chip color."); return; }
+          const effective = effectiveSequenceTeamColors(room);
+          if (active.some(i => i !== idx && effective[i] === scolor)) { sendErr(ws, 'That color is already used by another team.'); return; }
+          room.sequenceTeamColors = sanitizeSequenceTeamColors(room.sequenceTeamColors);
+          room.sequenceTeamColors[idx] = scolor;
+          room.lastActive = Date.now();
+          broadcast(room);
+          break;
+        }
         if (room.type !== 'codenames') return;
         const cteam2 = msg.team === 'blue' ? 'blue' : 'red';
         if (msg.seatId && msg.seatId !== mySeat.id && mySeat.id !== room.hostId) {
@@ -883,6 +923,16 @@ wss.on('connection', (ws) => {
         if (!/^#[0-9a-fA-F]{6}$/.test(ccolor)) { sendErr(ws, 'Pick a valid color.'); return; }
         room.teamColors = room.teamColors || { red: null, blue: null };
         room.teamColors[cteam2] = ccolor.toLowerCase();
+        broadcast(room);
+        break;
+      }
+      case 'setChipSize': {
+        if (!room || !mySeat || room.type !== 'sequence') return;
+        const rawSize = Number(msg.size);
+        if (!Number.isFinite(rawSize) || msg.size === '' || msg.size == null) { sendErr(ws, 'Pick a valid chip size.'); return; }
+        if (mySeat.id !== room.hostId) { sendErr(ws, 'Only the host can change the chip size for the whole board.'); return; }
+        room.sequenceChipSize = Math.max(40, Math.min(96, Math.round(rawSize)));
+        room.lastActive = Date.now();
         broadcast(room);
         break;
       }

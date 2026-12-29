@@ -14,7 +14,7 @@
  * ever sees http(s) requests, so realtime play is unaffected.
  * ============================================================ */
 
-const CACHE_VERSION = 'pg-v36';
+const CACHE_VERSION = 'pg-v42';
 const OFFLINE_URL = '/offline.html';
 
 // Small shell so the hub + offline page can render without a network hit.

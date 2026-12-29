@@ -231,3 +231,15 @@ main{padding-top:18px}
 .mini-card .wild-stripe,.mini-card .wild-star{display:none}
 /* Laid (mini) Wild centre lettering: beats the older higher-specificity mini pill rule. */
 .group-row .mini-card.card-wild strong{font-size:14px;font-size:28cqw;padding:0;-webkit-text-stroke-width:1.2px}
+
+/* ---- Bigger corner numbers + colour sections on every visible card ----
+   Wedges grow from 56%x34% to 68%x44% of the card, corner numerals from
+   20cqw to 26cqw (WILD corner labels 10.5cqw -> 13cqw, rainbow stripes
+   thicker), and laid mini-card corners from 8px to 10px. Hand cards,
+   the discard pile and laid sets all use .phase-card, so one block
+   covers every place a card face is visible. */
+.phase-card::before,.phase-card::after{width:68%;height:44%}
+.phase-card .corner{font-size:26cqw}
+.phase-card.card-wild .corner{font-size:13cqw}
+.wild-stripe{height:max(4px,6cqw)}
+.group-row .mini-card .corner{font-size:10px}

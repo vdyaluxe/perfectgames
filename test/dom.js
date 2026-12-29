@@ -295,6 +295,52 @@ const chips = document.querySelectorAll('#board .cell .chip');
 ok(chips.length === 3, '3 chips rendered');
 ok(chips[0].style.getPropertyValue('--tc') === '#ff5b5b', 'team 0 chip is red');
 
+// 5b. custom team colors from the room recolor chips automatically
+const stCustom = mkState({ moveNo: 3, sequenceTeamColors: ['#12c2a0', null, null, null, null, null], sequenceChipSize: 88 });
+stCustom.board[5].chip = 0; stCustom.board[6].chip = 1;
+MockWS.emit(stCustom);
+const customChips = document.querySelectorAll('#board .cell .chip');
+ok(customChips[0].style.getPropertyValue('--tc') === '#12c2a0', 'team 0 chip uses the custom color');
+ok(customChips[1].style.getPropertyValue('--tc') === '#4d9fff', 'team 1 chip keeps its default color');
+ok(customChips[0].style.width === '88%', 'team 0 chip uses the shared custom size');
+ok(customChips[1].style.width === '88%', 'team 1 chip uses the same shared size');
+
+// 5c. lobby color controls send setTeamColor (palette + custom picker)
+MockWS.emit(mkState({ phase: 'lobby', moveNo: 0, canSwitchTeams: true, sequenceTeamColors: [null, null, null, null, null, null] }));
+ok(document.querySelectorAll('#lobbyView [data-team-color-controls]').length === 2, 'lobby shows chip-color controls for both teams');
+const swatch = document.querySelector('[data-team-color="0"][data-color="#34d399"]');
+ok(!!swatch && !swatch.disabled, 'host can pick a palette chip color for team 1');
+swatch.click();
+ok(MockWS.inst.sent.some(m => m.t === 'setTeamColor' && m.team === 0 && m.color === '#34d399'), 'palette click sends setTeamColor');
+const picker = document.querySelector('[data-team-color-input="1"]');
+ok(!!picker && picker.value === '#4d9fff', 'custom picker starts at the current team color');
+picker.value = '#12c2a0';
+picker.dispatchEvent(new window.Event('change'));
+ok(MockWS.inst.sent.some(m => m.t === 'setTeamColor' && m.team === 1 && m.color === '#12c2a0'), 'custom picker sends setTeamColor');
+const sizeSlider = document.querySelector('#lobbyView [data-chip-size-global]');
+ok(!!sizeSlider && sizeSlider.value === '72', 'lobby shows ONE chip-size slider for all teams starting at the default 72%');
+sizeSlider.value = '60';
+sizeSlider.dispatchEvent(new window.Event('input'));
+ok(document.querySelector('[data-chip-size-val-global]').textContent === '60%', 'size slider label updates while dragging');
+sizeSlider.dispatchEvent(new window.Event('change'));
+ok(MockWS.inst.sent.some(m => m.t === 'setChipSize' && m.size === 60), 'size slider sends setChipSize on release');
+
+// 5e. chip style can be changed from the live game board (Players tab)
+MockWS.emit(mkState({ phase: 'playing', moveNo: 9 }));
+document.querySelector('.panel-tabs button[data-tab="players"]').click();
+ok(!!document.querySelector('.chip-style-card'), 'live game Players tab shows the Chip style card');
+ok(document.querySelectorAll('.chip-style-row').length === 2, 'chip style rows exist for both teams on the live board');
+const liveSwatch = document.querySelector('.chip-style-card [data-team-color="1"][data-color="#f04ad9"]');
+ok(!!liveSwatch && !liveSwatch.disabled, 'host can recolor team 2 mid-game from the board panel');
+liveSwatch.click();
+ok(MockWS.inst.sent.some(m => m.t === 'setTeamColor' && m.team === 1 && m.color === '#f04ad9'), 'in-game swatch sends setTeamColor');
+const liveSlider = document.querySelector('.chip-style-card [data-chip-size-global]');
+ok(!!liveSlider, 'in-game chip-size slider exists (one for all teams)');
+liveSlider.value = '84';
+liveSlider.dispatchEvent(new window.Event('change'));
+ok(MockWS.inst.sent.some(m => m.t === 'setChipSize' && m.size === 84), 'in-game slider sends setChipSize');
+document.querySelector('.panel-tabs button[data-tab="chat"]').click();
+
 // 6. one-eyed jack removal targets
 const st6 = mkState({ moveNo: 4 });
 st6.board[6].chip = 1; // opponent chip
@@ -326,7 +372,7 @@ ok([30, 31, 32, 33, 34].every(i => document.querySelector(`.cell[data-i="${i}"]`
 const sequenceRule = sequenceCss.match(/\.cell\.sequence-cell\s*\{([^}]*)\}/)?.[1] || '';
 ok(/border:\s*4px\s+solid\s+var\(--seq-color/i.test(sequenceRule) && /box-shadow:\s*none/i.test(sequenceRule) && /animation:\s*none/i.test(sequenceRule) && !/273147/.test(sequenceRule) && !/box-shadow:\s*[^;]*,\s*0\s+0\s+\d+px/i.test(sequenceRule), 'completed line uses one thick team-colour border with no glow, pulse or extra style');
 ok(!/\.cell\.sequence-cell\s+\.chip::before/.test(sequenceCss) && !/\.chip\.locked-chip::after/.test(sequenceCss), 'completed sequence adds no band or ring on the chip itself');
-ok(/\.cell \.chip \{[^}]*width:\s*56%/.test(sequenceCss) && !/height:\s*86%/.test(sequenceCss), 'chips are small (56% of card width, centred) so corner numbers stay visible');
+ok(/\.cell \.chip \{[^}]*width:\s*72%/.test(sequenceCss) && !/height:\s*86%/.test(sequenceCss), 'chips are large (72% of card width, centred) so they are clearly visible on the card');
 ok(!document.querySelector('.cell[data-i="35"]').classList.contains('sequence-cell'), 'extra card in the overlong line is not included in the selected sequence');
 document.querySelector('.cell[data-i="31"]').click();
 ok(document.querySelector('.cell[data-i="35"]').classList.contains('sequence-next-endpoint'), 'first endpoint highlights its matching far endpoint');

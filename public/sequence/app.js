@@ -5,6 +5,7 @@ const $ = s => document.querySelector(s);
 
 const COLORS = ['#ff5b5b', '#4d9fff', '#34d399', '#f6c453', '#c084fc', '#fb923c'];
 const TEAM_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange'];
+const TEAM_COLOR_PALETTE = ['#ff5b5b', '#ff8a3d', '#f6c453', '#34d399', '#4d9fff', '#2dd4ff', '#c084fc', '#f04ad9'];
 const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const RED_SUITS = { H: 1, D: 1 };
 const SAVED_SEAT_KEY = 'perfectgames.sequence.savedSeat';
@@ -738,7 +739,75 @@ function turnSeatName() {
   return s ? s.name : 'Player';
 }
 
-function teamColor(team) { return COLORS[team % COLORS.length]; }
+function customTeamColor(team) {
+  const c = S.st?.sequenceTeamColors?.[team];
+  return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+}
+function teamColor(team) { return customTeamColor(team) || COLORS[((team % COLORS.length) + COLORS.length) % COLORS.length]; }
+function chipSize() {
+  const v = S.st?.sequenceChipSize;
+  const n = Number(v);
+  return v != null && v !== '' && Number.isFinite(n) ? Math.max(40, Math.min(96, Math.round(n))) : 72;
+}
+function canEditChipSize(st) {
+  if (!st || (st.phase !== 'lobby' && st.phase !== 'playing')) return false;
+  return st.you === st.hostId;
+}
+function chipSizeControls(st) {
+  const size = chipSize();
+  const can = canEditChipSize(st);
+  return `<div class="team-swatches chip-size-setting" data-chip-size-setting>
+    <span class="team-swatch-label">Chip size (all teams)</span>
+    <input type="range" class="team-chip-size-slider" min="48" max="92" step="2" value="${size}" data-chip-size-global aria-label="Chip size for all teams" ${can ? '' : 'disabled'}>
+    <span class="chip-size-val" data-chip-size-val-global>${size}%</span>
+  </div>`;
+}
+function sequenceTeamMode(st) { return st.seats.length >= 2 && st.seats.length % 2 === 0; }
+function sequenceColorIndices(st) { return sequenceTeamMode(st) ? [0, 1] : st.seats.map((_, i) => i).slice(0, 6); }
+function canEditTeamColor(st, index) {
+  if (!st || (st.phase !== 'lobby' && st.phase !== 'playing')) return false;
+  if (st.isLocal) return st.you === st.hostId;
+  if (st.you === st.hostId) return true;
+  const me = st.seats.find(x => x.id === st.you);
+  if (!me || me.isBot) return false;
+  return sequenceTeamMode(st) ? me.team === index : st.seats.indexOf(me) === index;
+}
+function teamColorControls(st, index) {
+  const cur = teamColor(index);
+  const can = canEditTeamColor(st, index);
+  const active = sequenceColorIndices(st);
+  const usedByOther = c => active.some(i => i !== index && teamColor(i).toLowerCase() === c);
+  const label = sequenceTeamMode(st) ? `Team ${index + 1}` : 'Player color';
+  return `<div class="team-swatches" data-team-color-controls="${index}">
+    <span class="team-swatch-label">Chip color</span>
+    ${TEAM_COLOR_PALETTE.map(c => `<button type="button" class="seq-team-swatch ${cur === c ? 'on' : ''}" style="background:${c}" data-team-color="${index}" data-color="${c}" aria-label="${label} chip color ${c}" aria-pressed="${cur === c}" ${!can || usedByOther(c) ? 'disabled' : ''}></button>`).join('')}
+    <label class="team-color-custom ${can ? '' : 'is-disabled'}" title="Pick any chip color"><input type="color" data-team-color-input="${index}" value="${cur}" aria-label="${label} custom chip color" ${can ? '' : 'disabled'}><span>Custom</span></label>
+  </div>`;
+}
+function bindChipStyleControls(root) {
+  root.querySelectorAll('[data-team-color]').forEach(b => {
+    b.onclick = () => {
+      wsSend({ t: 'setTeamColor', team: Number(b.dataset.teamColor), color: b.dataset.color });
+      Snd.click();
+    };
+  });
+  root.querySelectorAll('[data-team-color-input]').forEach(inp => {
+    inp.onchange = () => {
+      wsSend({ t: 'setTeamColor', team: Number(inp.dataset.teamColorInput), color: inp.value });
+      Snd.click();
+    };
+  });
+  root.querySelectorAll('[data-chip-size-global]').forEach(rng => {
+    rng.oninput = () => {
+      const v = root.querySelector('[data-chip-size-val-global]');
+      if (v) v.textContent = rng.value + '%';
+    };
+    rng.onchange = () => {
+      wsSend({ t: 'setChipSize', size: Number(rng.value) });
+      Snd.click();
+    };
+  });
+}
 function teamName(team) {
   const t = S.st.teams && S.st.teams[team];
   return t ? t.join(' & ') : TEAM_NAMES[team] + ' team';
@@ -801,6 +870,7 @@ function renderLobby() {
   // player rows — grouped by team when playing teams
   const list = $('#playerList');
   list.innerHTML = '';
+  list.insertAdjacentHTML('beforeend', chipSizeControls(st));
   const isTeams = n >= 2 && n % 2 === 0;
   if (isTeams) {
     [[0, 'tg-red', 'Team Red'], [1, 'tg-blue', 'Team Blue']].forEach(([ti, cls, label]) => {
@@ -814,10 +884,17 @@ function renderLobby() {
         <div class="tg-members"></div>`;
       const body = g.querySelector('.tg-members');
       members.forEach(s => body.appendChild(playerRow(st, s)));
+      g.insertAdjacentHTML('beforeend', teamColorControls(st, ti));
       list.appendChild(g);
     });
   } else {
-    st.seats.forEach(s => list.appendChild(playerRow(st, s)));
+    st.seats.forEach((s, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'solo-player';
+      wrap.appendChild(playerRow(st, s));
+      wrap.insertAdjacentHTML('beforeend', teamColorControls(st, i));
+      list.appendChild(wrap);
+    });
   }
 
   // bind team switch / remove / skill buttons
@@ -828,6 +905,7 @@ function renderLobby() {
       Snd.click();
     };
   });
+  bindChipStyleControls(list);
   list.querySelectorAll('[data-remove]').forEach(b => {
     b.onclick = () => wsSend({ t: 'removeSeat', seatId: b.dataset.remove });
   });
@@ -864,7 +942,7 @@ function playerRow(st, s) {
   const n = st.seats.length;
   const row = document.createElement('div');
   row.className = 'prow';
-  const color = s.team >= 0 ? teamColor(s.team) : COLORS[st.seats.indexOf(s) % COLORS.length];
+  const color = s.team >= 0 ? teamColor(s.team) : teamColor(st.seats.indexOf(s));
   const initials = s.name.replace(/\s*\(bot\)\s*$/i, '').slice(0, 2).toUpperCase();
   const avatar = s.isBot
     ? `<span class="avatar bot-avatar" style="background:${color}">${iconSVG('bot', 18)}</span>`
@@ -1056,6 +1134,7 @@ function renderBoard() {
       // animate ONLY the token that just appeared (prevents all-tokens blink)
       if (prevChips && prevChips[i] !== c.chip) chip.classList.add('new-chip');
       chip.style.setProperty('--tc', teamColor(c.chip));
+      chip.style.width = chipSize() + '%';
       cell.appendChild(chip);
     }
     frag.appendChild(cell);
@@ -1385,7 +1464,7 @@ function renderPanel() {
       const row = document.createElement('div');
       row.className = 'prow';
       const isTurn = S.st.phase === 'playing' && S.st.turn === s.id;
-      const color = s.team >= 0 ? teamColor(s.team) : '#555';
+      const color = s.team >= 0 ? teamColor(s.team) : teamColor(st.seats.indexOf(s));
       const presence = S.st.isLocal ? 'At table' : (s.isBot ? 'Bot' : (s.connected === false ? 'Offline' : 'Online'));
       const presenceClass = S.st.isLocal ? 'at-table' : (s.isBot ? 'bot' : (s.connected === false ? 'offline' : 'online'));
       const presenceTitle = S.st.isLocal ? 'Same-device player' : (s.isBot ? 'Computer-controlled player' : (s.connected === false ? 'Disconnected or left the room' : 'Connected to the room'));
@@ -1414,6 +1493,17 @@ function renderPanel() {
         if (seat.id === S.st.you) S.name = clean;
       };
     });
+    // live chip style: colour + size per team/player, applied instantly for everyone
+    const styleCard = document.createElement('section');
+    styleCard.className = 'chip-style-card';
+    const teamMode = sequenceTeamMode(S.st);
+    styleCard.innerHTML = `<div class="chip-style-head"><strong>Chip style</strong><span>Colour &amp; size update live for everyone</span></div>` + chipSizeControls(S.st) +
+      sequenceColorIndices(S.st).map(i => {
+        const nm = teamMode ? TEAM_NAMES[i] + ' team' : (S.st.seats[i] ? S.st.seats[i].name : 'Player ' + (i + 1));
+        return `<div class="chip-style-row"><span class="dot" style="background:${teamColor(i)}"></span><span class="chip-style-name">${esc(nm)}</span>${teamColorControls(S.st, i)}</div>`;
+      }).join('');
+    body.appendChild(styleCard);
+    bindChipStyleControls(body);
     const credentials = S.st.rejoinCredentials;
     if (Array.isArray(credentials) && credentials.length > 1) {
       const credentialCard = document.createElement('section');

@@ -1088,59 +1088,69 @@ body,button,input,select,textarea{font-family:var(--font-display)}
 }
 #gameView #handArea{margin-top:14px}
 
-/* ---- one card face for discard, draw pile and hand ---- */
+/* ---- one card face for discard, draw pile and hand ----
+   Full Phase 10 card design: white stock, thick pale border, big
+   coloured corner wedges (68% x 44%, same as Phase 10), corner
+   numerals that grow with the card (26cqw), a plain bold centre value
+   in the card colour, and wild cards with navy wedges + rainbow
+   stripes. The .fly-clone selectors cover the hand-to-discard
+   animation clone, which is appended to <body>. */
 #gameView .ucard,
-#gameView .hcard{
+#gameView .hcard,
+.fly-clone.hcard{
+  container-type:inline-size;
   background:#fdfdfb;
-  color:var(--u-ink,#101522);
-  border:1px solid #cfd4e0;
-  border-radius:10px;
-  box-shadow:0 6px 16px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.9);
+  color:var(--card-color,#101522);
+  border:3px solid #f8f8f6;
+  border-radius:12px;
+  box-shadow:0 7px 18px rgba(0,0,0,.45);
   overflow:hidden;
   text-shadow:none;
 }
-/* coloured corner triangles, exactly like the Phase 10 card */
+#gameView .ucard.c-R,#gameView .hcard.c-R,.fly-clone.hcard.c-R{--card-color:#d92b35}
+#gameView .ucard.c-Y,#gameView .hcard.c-Y,.fly-clone.hcard.c-Y{--card-color:#eda200}
+#gameView .ucard.c-G,#gameView .hcard.c-G,.fly-clone.hcard.c-G{--card-color:#1e9e46}
+#gameView .ucard.c-B,#gameView .hcard.c-B,.fly-clone.hcard.c-B{--card-color:#2470d6}
+#gameView .ucard.c-wild,#gameView .hcard.c-wild,.fly-clone.hcard.c-wild{--card-color:#101b2c}
+/* coloured corner wedges, same proportions as Phase 10 */
 #gameView .ucard::before,#gameView .ucard::after,
-#gameView .hcard::before,#gameView .hcard::after{
-  content:"";position:absolute;width:34%;height:34%;
-  background:var(--u-ink,#101522);z-index:0;
+#gameView .hcard::before,#gameView .hcard::after,
+.fly-clone.hcard::before,.fly-clone.hcard::after{
+  content:"";position:absolute;width:68%;height:44%;
+  background:var(--card-color,#101522);z-index:0;
 }
-#gameView .ucard::before,#gameView .hcard::before{top:0;left:0;clip-path:polygon(0 0,100% 0,0 100%)}
-#gameView .ucard::after,#gameView .hcard::after{right:0;bottom:0;clip-path:polygon(100% 100%,0 100%,100% 0)}
+#gameView .ucard::before,#gameView .hcard::before,.fly-clone.hcard::before{top:0;left:0;clip-path:polygon(0 0,100% 0,0 100%)}
+#gameView .ucard::after,#gameView .hcard::after,.fly-clone.hcard::after{right:0;bottom:0;clip-path:polygon(100% 100%,0 100%,100% 0)}
+/* rainbow stripes along the wedges on wild cards (Phase 10 wild look) */
+#gameView .wild-stripe,.fly-clone .wild-stripe{position:absolute;width:34%;height:max(3px,5cqw);border-radius:3px;pointer-events:none;z-index:1;background:linear-gradient(90deg,#e7434d 0 20%,#f28c28 20% 40%,#f1bd22 40% 60%,#17824f 60% 80%,#1854a6 80% 100%)}
+#gameView .wild-stripe.stripe-tl,.fly-clone .wild-stripe.stripe-tl{left:6%;top:14%;transform:rotate(-41deg)}
+#gameView .wild-stripe.stripe-br,.fly-clone .wild-stripe.stripe-br{right:6%;bottom:14%;transform:rotate(-41deg)}
 
-#gameView .u-corner{
+#gameView .u-corner,.fly-clone .u-corner{
   color:#fff;text-shadow:none;z-index:2;
-  font-weight:950;line-height:1.05;
+  font-weight:1000;line-height:1;
+  font-size:15px;font-size:26cqw;
 }
-#gameView .u-val{
+#gameView .u-corner.tl,.fly-clone .u-corner.tl{top:5%;left:6%}
+#gameView .u-corner.br,.fly-clone .u-corner.br{bottom:5%;right:6%;transform:rotate(180deg)}
+#gameView .u-val,.fly-clone.hcard .u-val{
   background:none;background-clip:border-box;-webkit-background-clip:border-box;
-  color:var(--u-ink,#101522);
+  color:var(--card-color,#101522);
   -webkit-text-fill-color:currentColor;
   border:0;box-shadow:none;text-shadow:none;
   width:auto;height:auto;border-radius:0;
   transform:none;
-  font-size:38px;letter-spacing:-.02em;z-index:2;
+  font-size:38px;font-size:46cqw;letter-spacing:-.02em;z-index:2;
   filter:none;
 }
-#gameView .u-tag{
-  background:var(--u-ink,#101522);color:#fff;
+#gameView .uno-action-mark,.fly-clone .uno-action-mark{width:54cqw;height:54cqw;color:var(--card-color,#101522)}
+#gameView .uno-wild-emblem,.fly-clone .uno-wild-emblem{width:56cqw;height:56cqw}
+#gameView .u-tag,.fly-clone .u-tag{
+  background:var(--card-color,#101522);color:#fff;
   text-shadow:none;z-index:2;letter-spacing:.1em;
 }
-/* wild / wild+4 keep the four-colour face */
-#gameView .ucard.c-wild,#gameView .hcard.c-wild{
-  background:linear-gradient(135deg,#e84553 0 25%,#efb62a 25% 50%,#17824f 50% 75%,#1854a6 75%);
-  --u-ink:#ffffff;
-  border-color:#ffffffcc;
-}
-#gameView .ucard.c-wild::before,#gameView .hcard.c-wild::before,
-#gameView .ucard.c-wild::after,#gameView .hcard.c-wild::after{background:#0d1424}
-#gameView .ucard.c-wild .u-val,#gameView .hcard.c-wild .u-val{color:#fff;-webkit-text-fill-color:#fff}
-#gameView .ucard.c-wild .u-tag,#gameView .hcard.c-wild .u-tag{background:#0d1424}
-
-/* hand cards slightly smaller than the discard card, same face */
-#gameView .hcard{font-size:13px}
-#gameView .hcard .u-val{font-size:30px}
-@media(max-width:560px){
-  #gameView .hcard .u-val{font-size:22px}
-  #gameView .ucard .u-val{font-size:30px}
-}
+/* playable ring: outline + glow on the card itself, so the ::after wedge stays intact */
+#gameView .hcard.playable{outline:3px solid #2f6bff;outline-offset:1px;box-shadow:0 0 16px rgba(47,107,255,.9),0 7px 18px rgba(0,0,0,.45)}
+#gameView .hcard.playable::after{inset:auto;border:0;animation:none}
+/* keep the label pill clear of the big bottom-right corner on the discard card */
+#gameView .ucard .u-tag{bottom:13%}

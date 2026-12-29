@@ -1,7 +1,7 @@
 'use strict';
 /* UI test for the Sequence board revamp (v6):
    1. card corner indices render (readable under chips)
-   2. chips are smaller + only NEW chips animate (no all-tokens blink)
+   2. chips are large + only NEW chips animate (no all-tokens blink)
    3. only the last moved token gets .pop; the last played card gets .last-cell
    4. off-turn card tap = preview highlights (preview-open / preview-soft / preview-remove), no placement
    5. on-turn tap = gold targets and placement works

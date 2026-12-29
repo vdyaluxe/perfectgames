@@ -537,7 +537,8 @@ function cardInner(c, cornerCls) {
   const val = ['S', 'R', 'D2', 'W', 'W4'].includes(c.value) ? (VAL_SYM[c.value] || c.value) : String(c.value);
   const label = c.color ? (VAL_LABEL[c.value] || '') : (c.value === 'W' ? 'WILD' : 'WILD +4');
   const corner = `<span class="${cornerCls} tl">${val}</span><span class="${cornerCls} br">${val}</span>`;
-  return `${corner}<span class="u-val">${actionCardArt(c.value)}</span>${label ? `<span class="u-tag">${label}</span>` : ''}`;
+  const stripes = c.color ? '' : '<i class="wild-stripe stripe-tl" aria-hidden="true"></i><i class="wild-stripe stripe-br" aria-hidden="true"></i>';
+  return `${corner}${stripes}<span class="u-val">${actionCardArt(c.value)}</span>${label ? `<span class="u-tag">${label}</span>` : ''}`;
 }
 
 function renderHand() {
