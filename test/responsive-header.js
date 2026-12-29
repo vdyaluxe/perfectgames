@@ -39,4 +39,13 @@ assert.ok(!header.classList.contains('pg-menu-open'), 'outside click closes the 
 assert.match(css, /height:\s*56px\s*!important/, 'reduces the header height');
 assert.match(css, /max-width:\s*560px/, 'switches to hamburger navigation on small screens');
 assert.match(css, /\.pg-app-header\.pg-menu-open/, 'reveals the menu after tapping the hamburger');
+assert.match(css, /header \.brand-logo \{[^}]*height:\s*var\(--brand-h\)/, 'logo is sized by --brand-h even before responsive-header.js runs');
+assert.match(css, /\.pg-app-header \.brand \{[^}]*--brand-h:\s*35px/, 'game logo matches the landing header at desktop width');
+assert.match(css, /@media \(max-width: 560px\) \{[\s\S]*?\.pg-app-header \.brand \{ --brand-h:\s*31px/, 'game logo matches the landing header at small widths');
+assert.match(css, /@media \(max-width: 360px\) \{[\s\S]*?\.pg-app-header \.brand \{ --brand-h:\s*28px/, 'game logo matches the landing header at very small widths');
+const cssBeforeMobile = css.split('@media (max-width: 560px)')[0];
+assert.match(cssBeforeMobile, /\.pg-app-header \.pg-header-quick \{[^}]*margin-left:\s*auto\s*;/, 'quick controls carry the header auto margin, pushing them and the following actions to the right as one group');
+assert.match(cssBeforeMobile, /\.header-tools\.pg-header-actions \{[^}]*margin-left:\s*0;/, 'plain actions container has no auto margin of its own, so voice is not stranded mid-header');
+assert.match(css, /:not\(:has\(> \.pg-header-quick\)\)/, 'headers without a quick-controls group (Open Mic) still push their actions to the right');
+assert.match(css.split('@media (max-width: 560px)')[1], /\.pg-app-header \.pg-header-quick \{ margin-left:\s*auto/, 'on narrow screens the quick group takes the right-edge auto margin (menu is a dropdown then)');
 console.log('Responsive game header behavior and compact mobile styling passed.');

@@ -9,7 +9,7 @@ const S = {
   voiceAudio: new Map(), voiceHoldActive: false, voiceStarting: false,
   voiceRecording: false, voiceSending: false, voiceError: '', voiceStream: null,
   voiceRecorder: null, voiceChunks: [], voiceStartedAt: 0, voiceTimer: null,
-  voiceShouldSend: false, voicePlayback: null,
+  voiceShouldSend: false, voicePlayback: null, handSort: 'number',
   roundRevealKey: null, roundRevealTimers: [], roundRevealReady: false,
 };
 
@@ -98,13 +98,29 @@ function handleChatUpdate(chat) {
 }
 function action(move) { send({ t: 'phase10Action', action: move, as: S.st?.isLocal ? currentSeat()?.id : undefined }); }
 function currentSeat() { const state = S.st; return state?.seats.find(seat => seat.id === state.turn) || state?.seats[state.turnIdx] || null; }
-/* Display order for the hand: numbers ascending, then Skip, then Wild.
-   Sorting a copy only — state.hand order is left untouched so selection
-   uids and the draw animation stay exactly as they were. */
+/* Display order for the hand, so it can be managed at a glance:
+   default 'number' mode arranges the cards in sequence — 1 to 12 from
+   left to right (colour breaks ties between equal numbers) — with Skip,
+   then Wild, at the far end. The 'color' mode groups each colour
+   together (also 1 to 12 within a colour), which suits run-heavy
+   phases. Sorting a copy only — state.hand order is left untouched so
+   selection uids and the draw animation stay exactly as they were.
+   The Sort button in the hand header toggles the two modes. */
 function handSortKey(card) {
-  const typeOrder = { number: 0, skip: 1, wild: 2 };
   const colorOrder = { R: 0, Y: 1, G: 2, B: 3 };
-  return [typeOrder[card.type] ?? 3, colorOrder[card.color] ?? 9, card.value ?? 99];
+  if (card.type === 'skip') return [1, 0, 0];
+  if (card.type === 'wild') return [2, 0, 0];
+  if (S.handSort === 'color') return [0, colorOrder[card.color] ?? 9, card.value ?? 99];
+  return [0, card.value ?? 99, colorOrder[card.color] ?? 9];
+}
+function renderSortButton() {
+  const button = $('#sortHand');
+  if (!button) return;
+  const byColor = S.handSort === 'color';
+  button.textContent = byColor ? 'Sort: Colour' : 'Sort: 1→12';
+  button.setAttribute('aria-pressed', String(byColor));
+  button.title = byColor ? 'Hand grouped by colour — tap to arrange in number sequence (1 to 12)' : 'Hand arranged in number sequence 1 to 12 — tap to group by colour';
+  button.setAttribute('aria-label', button.title);
 }
 
 function sortedHand() {
@@ -158,7 +174,7 @@ function cardHTML(card, extraClass = '') {
   if (card.type === 'number') {
     content = `<span class="corner tl">${card.value}</span><strong>${card.value}</strong><span class="corner br">${card.value}</span>`;
   } else if (card.type === 'wild') {
-    content = '<span class="corner tl">✦</span><strong>WILD</strong><span class="corner br">✦</span>';
+    content = '<span class="corner tl wild-corner">WILD</span><strong>WILD</strong><span class="corner br wild-corner">WILD</span><i class="wild-stripe stripe-tl" aria-hidden="true"></i><i class="wild-stripe stripe-br" aria-hidden="true"></i><i class="wild-star star-a" aria-hidden="true">✦</i><i class="wild-star star-b" aria-hidden="true">✦</i>';
   } else {
     content = '<span class="corner tl">⊘</span><strong>⊘</strong><span class="skip-word">SKIP</span><span class="corner br">⊘</span>';
   }
@@ -215,6 +231,7 @@ function renderGame() {
   $('#phaseHint').textContent = me?.laidThisRound ? 'Phase down! Shed cards by adding matching cards to laid groups.' : `Find ${phase?.cards || ''} cards that make this phase, then lay them together.`;
   $('#phaseTrack').innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="phase-dot ${i < (me?.phaseIndex || 0) ? 'done' : i === (me?.phaseIndex || 0) ? 'current' : ''}" title="Phase ${i + 1}"></span>`).join('');
   $('#handCount').textContent = S.passLock ? '—' : hand.length;
+  renderSortButton();
   $('#hand').innerHTML = S.passLock ? '<p class="muted" style="margin:auto">Cards hidden until the next player is ready.</p>' : hand.map(card => cardHTML(card, `hand-card${card.uid === S.drawUid ? ` drawn-card ${S.drawSource === 'discard' ? 'from-discard' : 'from-deck'}` : ''}`)).join('');
   $('#hand').querySelectorAll('[data-uid]').forEach(element => {
     const uid = element.dataset.uid;
@@ -528,6 +545,7 @@ $('#join').onclick = () => { const room = $('#joinCode').value.trim().toUpperCas
 $('#joinCode').onkeydown = event => { if (event.key === 'Enter') $('#join').click(); };
 $('#addBot').onclick = () => send({ t: 'addBot', skill: 'pro' });
 $('#start').onclick = () => send({ t: 'start' });
+$('#sortHand').onclick = () => { S.handSort = S.handSort === 'color' ? 'number' : 'color'; renderGame(); };
 $('#layPhase').onclick = lay;
 $('#discardSelected').onclick = discard;
 $('#hitSelected').onclick = chooseHitGroup;

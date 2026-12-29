@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Play Codenames Classic or Duet with friends or solo against clue-giving and guessing bots."><meta name="theme-color" content="#111629"><title>Codenames · Perfect Games</title><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=4"><link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=4"><link rel="shortcut icon" href="/favicon.ico?v=4"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/codenames/style.css?v=17"><link rel="preload" as="image" href="/codenames/art/blue-operative.webp"><link rel="preload" as="image" href="/codenames/art/red-operative.webp"><link rel="preload" as="image" href="/codenames/art/bystander.webp"><link rel="stylesheet" href="/shared/responsive-header.css?v=6"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Play Codenames Classic or Duet with friends or solo against clue-giving and guessing bots."><meta name="theme-color" content="#111629"><title>Codenames · Perfect Games</title><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=4"><link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=4"><link rel="shortcut icon" href="/favicon.ico?v=4"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/codenames/style.css?v=21"><link rel="preload" as="image" href="/codenames/art/blue-operative.webp"><link rel="preload" as="image" href="/codenames/art/red-operative.webp"><link rel="preload" as="image" href="/codenames/art/bystander.webp"><link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"></head>
 <body data-game="codenames">
-<header class="topbar"><a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"></a><div class="top-actions"><a class="quiet icon-btn" href="/" title="Back to menu" aria-label="Back to menu" data-icon="home"></a><button id="soundBtn" class="quiet icon-btn" aria-pressed="true" title="Sound effects on" aria-label="Toggle sound" data-icon="sound"></button><button id="voiceBtn" class="quiet icon-btn" aria-pressed="true" title="Voice announcements on" aria-label="Toggle voice announcements" data-icon="voice"></button><button id="rulesBtn" class="quiet">Rules</button><button id="leaveBtn" class="quiet hidden">Leave room</button></div></header>
+<header class="topbar pg-app-header"><a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"></a><div class="top-actions"><a class="quiet icon-btn" href="/" title="Back to menu" aria-label="Back to menu" data-icon="home"></a><button id="soundBtn" class="quiet icon-btn" aria-pressed="true" title="Sound effects on" aria-label="Toggle sound" data-icon="sound"></button><button id="voiceBtn" class="quiet icon-btn" aria-pressed="true" title="Voice announcements on" aria-label="Toggle voice announcements" data-icon="voice"></button><button id="rulesBtn" class="quiet">Rules</button><button id="leaveBtn" class="quiet hidden">Leave room</button></div></header>
 <main>
   <section id="homeView" class="view">
     <div class="hero">
@@ -53,6 +53,98 @@
               <span class="select-caret" aria-hidden="true"></span>
             </div>
             <span>Higher levels may take a calculated extra guess.</span>
+          </div>
+
+          <div class="field word-pack-field">
+            <span class="field-label">WORD PACK</span>
+            <div class="word-pack-tabs" role="tablist" aria-label="Word pack source">
+              <button type="button" class="word-pack-tab on" data-word-pack="preset" role="tab" aria-selected="true">Built-in list</button>
+              <button type="button" class="word-pack-tab" data-word-pack="categories" role="tab" aria-selected="false">Custom categories</button>
+              <button type="button" class="word-pack-tab" data-word-pack="manual" role="tab" aria-selected="false">My own words</button>
+            </div>
+
+            <div id="wordPresetWrap">
+              <label class="field-sublabel" for="wordListPreset">Choose a word list</label>
+              <div class="select-wrap">
+                <select id="wordListPreset">
+                  <option value="full" selected>Full pool · 3,158 words</option>
+                  <option value="balanced">Balanced mix · everyday favourites</option>
+                  <option value="nature">Nature &amp; outdoors</option>
+                  <option value="foodie">Food &amp; drink</option>
+                  <option value="things">Things &amp; everyday objects</option>
+                  <option value="playful">Fun &amp; fantasy</option>
+                </select>
+                <span class="select-caret" aria-hidden="true"></span>
+              </div>
+              <span class="field-hint" id="wordPresetHint">Every category mixed together — boards rarely repeat.</span>
+            </div>
+
+            <div id="wordCategoriesWrap" class="hidden">
+              <label class="check-row">
+                <input type="checkbox" id="autoCategories">
+                <span><b>Auto-pick categories each game</b><small>Surprise every board: 4 fresh categories are chosen automatically for each new game.</small></span>
+              </label>
+              <div id="wordCategoryChips" class="word-category-chips" aria-label="Word categories">
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="wildlife" checked><span>Wildlife</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="food" checked><span>Food</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="drink"><span>Drink</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="plants"><span>Plants</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="weather"><span>Weather</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="space"><span>Space</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="ocean" checked><span>Ocean</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="transport"><span>Transport</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="home"><span>Home</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="tools"><span>Tools</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="technology"><span>Technology</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="body"><span>Body</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="clothing"><span>Clothing</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="music"><span>Music</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="sports"><span>Sports</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="geography"><span>Geography</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="money"><span>Money</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="school"><span>School</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="time"><span>Time</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="art"><span>Art</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="communication"><span>Communication</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="fantasy"><span>Fantasy</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="work"><span>Work</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="travel"><span>Travel</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="emotion"><span>Emotion</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="shapes"><span>Shapes</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="materials"><span>Materials</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="action"><span>Action</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="object"><span>Object</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="science"><span>Science</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="city"><span>City</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="adventure" checked><span>Adventure</span></label>
+                <label class="word-cat-chip"><input type="checkbox" class="word-cat" value="kitchen"><span>Kitchen</span></label>
+              </div>
+              <span class="field-hint" id="wordCategoriesHint">Pick one or more categories — or switch on auto-pick above.</span>
+            </div>
+
+            <div id="wordManualWrap" class="hidden">
+              <label class="field-sublabel" for="customWords">Your words — one per line, or comma-separated</label>
+              <textarea id="customWords" rows="7" spellcheck="false" placeholder="hot air balloon&#10;velvet compass&#10;neon lighthouse&#10;paper moon&#10;gilded acorn"></textarea>
+              <div class="ai-difficulty-row">
+                <label class="field-sublabel" for="aiDifficulty">Word difficulty</label>
+                <div class="select-wrap">
+                  <select id="aiDifficulty">
+                    <option value="beginner">Beginner · simple everyday words</option>
+                    <option value="average">Average · familiar words</option>
+                    <option value="mix" selected>Mix · balanced blend</option>
+                    <option value="pro">Pro · clever &amp; less common</option>
+                    <option value="advanced">Advanced · sophisticated</option>
+                    <option value="fluent">Fluent · rare &amp; literary</option>
+                  </select>
+                  <span class="select-caret" aria-hidden="true"></span>
+                </div>
+              </div>
+              <button type="button" id="generateAIWords" class="ai-generate-btn"><span data-icon="sparkles" data-size="14" aria-hidden="true"></span><span>Generate words with free AI</span></button>
+              <span class="field-hint ai-generate-hint">Secret themes, at most 3 words from each — no category dominates. Needs internet.</span>
+              <div class="custom-example"><b>Example format — copy this style:</b><span>hot air balloon<br>velvet compass<br>neon lighthouse<br>paper moon<br>gilded acorn</span></div>
+              <span class="field-hint" id="customWordsHint" aria-live="polite">Add at least 25 unique words. Short phrases are welcome.</span>
+              <button type="button" id="fillExampleWords" class="link-btn">Fill with example words</button>
+            </div>
           </div>
 
           <div id="savedSeatCard" class="saved-seat-card hidden">
@@ -107,7 +199,7 @@
   
 <section id="lobbyView" class="view hidden"><div class="lobby"><div class="lobby-top"><div><p class="eyebrow" id="lobbyMode">CLASSIC ROOM</p><h2>Assemble your team</h2></div><span id="lobbyCode" class="room-code"></span></div><p id="lobbyHint">Invite friends to fill the two teams. Seats are assigned a team and role as they join.</p><div class="invite-line"><input id="inviteUrl" readonly><button id="copyInvite" class="secondary">Copy invite</button></div><div id="lobbyTeams" class="lobby-teams"></div>
 <div id="setupWarning" class="setup-warning hidden" role="status" aria-live="polite"></div><div id="lobbyTools" class="lobby-tools"></div><button id="startBtn" class="primary hidden">Start mission</button></div></section>
-  <section id="gameView" class="view hidden"><div class="game-top"><div><div id="modeBadge" class="mode-badge"></div><h2 id="gameHeading">Find the words.</h2></div><div class="game-top-right"><div id="scoreInfo" class="score-info"></div><button id="newGameBtn" class="quiet">New room</button></div></div>
+  <section id="gameView" class="view hidden"><div class="game-top"><div><div id="modeBadge" class="mode-badge"></div><div id="wordPackTag" class="word-pack-tag"></div><h2 id="gameHeading">Find the words.</h2></div><div class="game-top-right"><div id="scoreInfo" class="score-info"></div><button id="newGameBtn" class="quiet">New room</button></div></div>
     <div class="game-layout">
       <section class="board-panel">
         <div class="board-heading"><span class="board-label"><i data-icon="grid" data-size="14" aria-hidden="true"></i>25 CODENAMES</span><span id="boardTurnLabel">MISSION GRID</span></div>
@@ -123,6 +215,6 @@
   </section>
   <button id="resultReopen" class="result-reopen hidden" type="button"><span data-icon="trophy" data-size="16" aria-hidden="true"></span> View game result</button>
 </main>
-<div id="rulesModal" class="modal hidden"><article class="rules-card"><button id="closeRules" class="close" aria-label="Close rules"><span data-icon="close" data-size="18" aria-hidden="true"></span></button><p class="eyebrow">FIELD GUIDE</p><h2>Codenames rules</h2><div class="rules-tabs"><button class="rules-tab on" data-rules="classic">Classic</button><button class="rules-tab" data-rules="duet">Duet</button></div><div id="classicRules" class="rules-scroll"><h3>Classic: two teams</h3><p>Two Spymasters know the secret identities of 25 words. Their Operatives see only the codenames. There are 9 agents for the starting team, 8 for the other, 7 bystanders, and 1 assassin.</p><ol><li>The active Spymaster gives one word and a number that connects to one or more of their team's agents.</li><li>Operatives may guess up to the number plus one. Correct team words let them continue. A bystander or the other team's word ends the turn; the assassin loses the game instantly.</li><li>Teams alternate until one finds all its agents. A clue of 0 means unlimited guesses, but the team still must guess at least once.</li></ol><p>Clues must be one word, about meaning (not spelling or board position), and cannot repeat a visible codename.</p><h3>Solo Classic</h3><p>Choose Operative to receive bot Spymaster clues and guess yourself, or Spymaster to give clues while a bot Operative guesses. A full rival bot team plays too.</p></div><div id="duetRules" class="rules-scroll hidden"><h3>Duet: co-op mission</h3><p>Two sides share a 5×5 word grid but hold different keys. Each side has 9 green agents and 3 assassins; 3 agents overlap, so the team must find 15 unique agents. Start with 9 timer tokens.</p><ol><li>The clue-giver says one word and a number. The other side guesses. A correct agent can be followed by more guesses.</li><li>A bystander ends the turn and spends a timer token. The clue-giver can also end the turn after at least one guess; every turn spends exactly one token.</li><li>An assassin ends the mission immediately. Find all 15 agents in time to win.</li><li>After the last timer token, enter sudden death: no more clues, and any wrong guess loses. A green word from either key is safe.</li></ol><p>Each player sees only their own key. The player whose green agents are all found can pass clue-giving to the partner for the rest of the mission.</p><h3>Solo Duet</h3><p>Play either role with a bot partner: the bot can give clues, or it can make the guesses from your clue.</p></div></article></div>
-<div id="toast" class="toast hidden"></div><script src="/shared/icons.js?v=7"></script><script src="/shared/sound.js?v=8"></script><script src="/shared/seat-tools.js?v=1"></script><script src="/codenames/app.js?v=10"></script>
+<div id="rulesModal" class="modal hidden"><article class="rules-card"><button id="closeRules" class="close" aria-label="Close rules"><span data-icon="close" data-size="18" aria-hidden="true"></span></button><p class="eyebrow">FIELD GUIDE</p><h2>Codenames rules</h2><div class="rules-tabs"><button class="rules-tab on" data-rules="classic">Classic</button><button class="rules-tab" data-rules="duet">Duet</button></div><div id="classicRules" class="rules-scroll"><h3>Classic: two teams</h3><p>Two Spymasters know the secret identities of 25 words. Their Operatives see only the codenames. There are 9 agents for the starting team, 8 for the other, 7 bystanders, and 1 assassin. The assassin is dealt onto the word that fits the board's categories the least, so a clue built on the obvious categories tends to steer away from it.</p><ol><li>The active Spymaster gives one word and a number that connects to one or more of their team's agents.</li><li>Operatives may guess up to the number plus one. Correct team words let them continue. A bystander or the other team's word ends the turn; the assassin loses the game instantly.</li><li>Teams alternate until one finds all its agents. A clue of 0 means unlimited guesses, but the team still must guess at least once.</li></ol><p>Clues must be one word, about meaning (not spelling or board position), and cannot repeat a visible codename.</p><h3>Solo Classic</h3><p>Choose Operative to receive bot Spymaster clues and guess yourself, or Spymaster to give clues while a bot Operative guesses. A full rival bot team plays too.</p></div><div id="duetRules" class="rules-scroll hidden"><h3>Duet: co-op mission</h3><p>Two sides share a 5×5 word grid but hold different keys. Each side has 9 green agents and 3 assassins; 3 agents overlap, so the team must find 15 unique agents. Each side's 3 assassins sit on the words least connected to that side's agents — though one of them always lands on a word the other side needs, so partner clues still carry risk. Start with 9 timer tokens.</p><ol><li>The clue-giver says one word and a number. The other side guesses. A correct agent can be followed by more guesses.</li><li>A bystander ends the turn and spends a timer token. The clue-giver can also end the turn after at least one guess; every turn spends exactly one token.</li><li>An assassin ends the mission immediately. Find all 15 agents in time to win.</li><li>After the last timer token, enter sudden death: no more clues, and any wrong guess loses. A green word from either key is safe.</li></ol><p>Each player sees only their own key. The player whose green agents are all found can pass clue-giving to the partner for the rest of the mission.</p><h3>Solo Duet</h3><p>Play either role with a bot partner: the bot can give clues, or it can make the guesses from your clue.</p></div></article></div>
+<div id="toast" class="toast hidden"></div><script src="/shared/icons.js?v=7"></script><script src="/shared/sound.js?v=8"></script><script src="/shared/seat-tools.js?v=1"></script><script src="/codenames/app.js?v=15"></script>
 <script src="/shared/responsive-header.js?v=3"></script></body></html>

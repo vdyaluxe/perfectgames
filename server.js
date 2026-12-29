@@ -74,6 +74,33 @@ app.get(['/skipbo', '/skipbo/'], (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'skipbo', 'index.html')));
 app.get(['/codenames', '/codenames/'], (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'codenames', 'index.html')));
+// Fallback pack generator for the "My own words" AI button: picks categories
+// server-side and returns only words — the picked categories never leave the server.
+app.get('/codenames/generated-words', (req, res) => {
+  const difficulty = ['beginner', 'average', 'mix', 'pro', 'advanced', 'fluent'].includes(req.query.difficulty) ? req.query.difficulty : 'mix';
+  const fits = w => {
+    const n = w.length;
+    if (difficulty === 'beginner') return n <= 6;
+    if (difficulty === 'average') return n >= 3 && n <= 8;
+    if (difficulty === 'pro') return n >= 6;
+    if (difficulty === 'advanced') return n >= 7;
+    if (difficulty === 'fluent') return n >= 8;
+    return true;
+  };
+  const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Balanced fill: at most 3 words per category, categories in random order.
+  const groups = shuffled(Object.entries(codenames.WORD_GROUPS));
+  const words = [], used = new Set();
+  for (const pass of [fits, () => true]) {
+    for (const [, group] of groups) {
+      const pool = shuffled(group.split(/\s+/).filter(w => w && !used.has(w) && pass(w)));
+      for (const w of pool.slice(0, 3)) { words.push(w); used.add(w); if (words.length >= 60) break; }
+      if (words.length >= 60) break;
+    }
+    if (words.length >= 25) break;
+  }
+  res.json({ ok: true, words: words.slice(0, 60), source: 'builtin', difficulty });
+});
 app.get(['/ttt', '/ttt/'], (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'ttt', 'index.html')));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -95,13 +122,25 @@ function newCode() {
   return c;
 }
 
+function sanitizeCodenamesWordOptions(options = {}) {
+  const wordPackMode = ['preset', 'categories', 'manual'].includes(options?.wordPackMode) ? options.wordPackMode : 'preset';
+  return {
+    wordPackMode,
+    wordListPreset: ['full', 'balanced', 'nature', 'foodie', 'things', 'playful'].includes(options?.wordListPreset) ? options.wordListPreset : 'full',
+    wordCategories: codenames.validCategories(options?.wordCategories),
+    autoCategories: !!options?.autoCategories,
+    customWords: wordPackMode === 'manual' ? codenames.parseCustomWords(options?.customWords).slice(0, 500) : [],
+  };
+}
+
 function createRoom(type, options = {}) {
   let code;
   do { code = newCode(); } while (rooms.has(code));
+  const wordOptions = type === 'codenames' ? sanitizeCodenamesWordOptions(options) : {};
   const room = {
     code,
     type: ['sequence', 'ludo', 'uno', 'ttt', 'monopolydeal', 'openmic', 'phase10', 'skipbo', 'codenames'].includes(type) ? type : 'sequence',
-    options: { stockSize: Number(options?.stockSize) === 10 ? 10 : undefined, pointsMode: !!options?.pointsMode, variant: options?.variant === 'duet' ? 'duet' : 'classic', soloRole: ['spymaster', 'operative', 'cluegiver'].includes(options?.soloRole) ? options.soloRole : 'operative', botDifficulty: ['easy', 'normal', 'expert'].includes(options?.botDifficulty) ? options.botDifficulty : 'normal' },
+    options: { stockSize: Number(options?.stockSize) === 10 ? 10 : undefined, pointsMode: !!options?.pointsMode, variant: options?.variant === 'duet' ? 'duet' : 'classic', soloRole: ['spymaster', 'operative', 'cluegiver'].includes(options?.soloRole) ? options.soloRole : 'operative', botDifficulty: ['easy', 'normal', 'expert'].includes(options?.botDifficulty) ? options.botDifficulty : 'normal', ...wordOptions },
     seats: [],          // {id, name, isBot, skill, token, ws|null, disconnected, autoPilot, team}
     hostId: null,
     game: null,         // engine state
@@ -283,11 +322,13 @@ function tttPub(room) {
 
 function pubState(room, viewerSeatId) {
   const isLobby = !room.game;
+  const safeGameOptions = { ...(room.options || {}) };
+  delete safeGameOptions.customWords; // a custom pack's full word list stays server-side; the board itself reveals what matters
   const st = {
     t: 'state',
     code: room.code,
     gameType: room.type,
-    gameOptions: room.options || {},
+    gameOptions: safeGameOptions,
     phase: isLobby ? 'lobby' : room.game.phase,
     you: null, // filled per viewer below
     hostId: room.hostId,
@@ -553,7 +594,17 @@ function tttBotStep(room) {
 
 function scheduleBot(room) {
   if (room.botTimer || !isBotTurn(room)) return;
-  const delay = 700 + Math.random() * 900;
+  let delay = 700 + Math.random() * 900;
+  if (room.type === 'codenames' && room.game) {
+    // Codenames bots should feel like they're thinking: the clue-giver
+    // pauses longest before offering a clue, and operatives reveal their
+    // guesses one at a time with a gentle pause before each card (and a
+    // slightly longer pause as the turn goes on), instead of rattling
+    // through the whole turn in a second or two.
+    const g = room.game;
+    if (g.phase === 'clue') delay = 2300 + Math.random() * 1600;
+    else if (g.phase === 'guess' || g.phase === 'sudden') delay = 1700 + Math.random() * 1300 + Math.min(g.guessesMade || 0, 3) * 250;
+  }
   room.botTimer = setTimeout(() => {
     room.botTimer = null;
     if (!isBotTurn(room)) return;

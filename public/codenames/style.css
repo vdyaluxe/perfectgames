@@ -430,3 +430,61 @@ body{background:radial-gradient(ellipse at 50% 0,#234d70 0,#14283d 42%,#0b1421 1
   object-position:center 38%;
   display:block;
 }
+
+/* Bot thinking: soft pulsing ellipsis after the turn-status text while waiting for a bot move. */
+.turn-status.bot-thinking::after{content:"…";animation:cnBotThink 1.15s ease-in-out infinite}
+@keyframes cnBotThink{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* ================================================================
+   WORD PACK — preset lists, custom categories, custom words.
+   Appended last so it wins over legacy home-view rules.
+   ================================================================ */
+.word-pack-field{margin-bottom:13px}
+.word-pack-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:13px;background:#0d1424;border:1px solid #ffffff17;margin-bottom:12px}
+.word-pack-tab{padding:9px 6px;border-radius:10px;border:1px solid transparent;background:transparent;color:#c6d2e6;font:inherit;font-size:11px;font-weight:900;letter-spacing:.02em;cursor:pointer;transition:background .16s,border-color .16s,color .16s;line-height:1.25}
+.word-pack-tab:hover{background:#ffffff0d;color:#eaf1ff}
+.word-pack-tab:focus-visible{outline:2px solid #8dc1ff;outline-offset:2px}
+.word-pack-tab.on{background:linear-gradient(135deg,#2f4d7d,#243454);border-color:#8dc1ff8c;color:#fff;box-shadow:0 0 0 1px #62a8f62b,0 8px 20px #060c1a66}
+.field-sublabel{display:block;font-size:9px;letter-spacing:.18em;font-weight:950;color:#8fa2c0;margin-bottom:6px}
+#wordListPreset{appearance:none;-webkit-appearance:none;width:100%;background:#111a2c;border:1px solid #ffffff26;color:#f2f6ff;border-radius:10px;padding:11px 36px 11px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;outline:0;transition:border-color .15s,box-shadow .15s}
+#wordListPreset:focus{border-color:#8dc1ff;box-shadow:0 0 0 3px #62a8f62b}
+#wordListPreset option{background:#111a2c;color:#f2f6ff}
+.field-hint{display:block;font-size:10px;color:#8fa2c0;margin-top:6px;line-height:1.45}
+.field-hint.ready{color:#7bd88f}
+.check-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #ffffff1a;background:#ffffff07;border-radius:12px;cursor:pointer;margin-bottom:10px;font:inherit}
+.check-row input{margin-top:2px;accent-color:#62a8f6;width:16px;height:16px;flex:none;cursor:pointer}
+.check-row b{display:block;font-size:11.5px;color:#eef3ff}
+.check-row small{display:block;font-size:10px;color:#93a3bd;margin-top:2px;line-height:1.4}
+.word-category-chips{display:flex;flex-wrap:wrap;gap:6px}
+.word-category-chips.dimmed{opacity:.45}
+.word-cat-chip{position:relative;display:inline-flex}
+.word-cat-chip input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.word-cat-chip span{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid #ffffff24;background:#111a2c;color:#c6d2e6;font-size:10.5px;font-weight:800;transition:background .15s,border-color .15s,color .15s;pointer-events:none}
+.word-cat-chip input:checked+span{background:linear-gradient(135deg,#2f4d7d,#243454);border-color:#8dc1ffcc;color:#fff}
+.word-cat-chip input:focus-visible+span{outline:2px solid #8dc1ff;outline-offset:2px}
+.word-cat-chip input:disabled{cursor:not-allowed}
+#customWords{width:100%;resize:vertical;min-height:118px;border:1px solid #ffffff24;background:#111a2c;color:#f2f6ff;border-radius:10px;padding:10px 12px;font:inherit;font-size:12.5px;line-height:1.55;outline:0;transition:border-color .15s,box-shadow .15s}
+#customWords:focus{border-color:#8dc1ff;box-shadow:0 0 0 3px #62a8f62b}
+#customWords::placeholder{color:#6f809c}
+.custom-example{margin-top:8px;padding:9px 11px;border-radius:10px;background:#ffffff07;border:1px dashed #ffffff26;color:#aebdd6;font-size:10.5px;line-height:1.55}
+.custom-example b{display:block;color:#dbe7ff;margin-bottom:3px}
+.custom-example span{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fc7ff}
+.link-btn{margin-top:6px;background:none;border:0;color:#8dc1ff;font:inherit;font-size:11px;font-weight:900;cursor:pointer;padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+.link-btn:hover{color:#c3ddff}
+.word-pack-tag{margin-top:5px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8fa2c0;font-weight:800;line-height:1.4}
+.word-pack-tag.hidden{display:none}
+@media(max-width:480px){
+  .word-pack-tab{font-size:10px;padding:8px 4px}
+  .word-cat-chip span{font-size:10px;padding:5px 8px}
+}
+
+/* --- "My own words": free-AI generation button --- */
+.ai-generate-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;padding:11px 14px;border-radius:11px;border:1px solid #8dc1ff66;background:linear-gradient(135deg,#3a5f96,#2b4570);color:#f2f7ff;font:inherit;font-size:12.5px;font-weight:900;letter-spacing:.02em;cursor:pointer;box-shadow:0 8px 20px #050a1859;transition:transform .15s,filter .15s,border-color .15s}
+.ai-generate-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12)}
+.ai-generate-btn:focus-visible{outline:2px solid #8dc1ff;outline-offset:2px}
+.ai-generate-btn:disabled{opacity:.55;cursor:wait;transform:none}
+.ai-generate-btn svg{flex:none}
+.ai-generate-hint{margin-top:6px}
+
+/* --- "My own words": AI difficulty picker --- */
+.ai-difficulty-row{margin-top:10px;margin-bottom:2px}

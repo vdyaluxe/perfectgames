@@ -1,12 +1,39 @@
-/* Shared compact branding and responsive controls for every game page. */
+/* Shared compact branding and responsive controls for every game page.
+   The logo block below deliberately mirrors the landing header in
+   public/index.html exactly — same --brand-h steps (35px, 31px at
+   <=560px, 28px at <=360px) and the same .wrap inset (20px inside a
+   centred 1080px column) — so the icon is the same size and in the
+   same place on the hub, every game home screen and every board.
+   These rules are NOT scoped to .pg-app-header for the logo itself:
+   the icon must be correctly sized on first paint, before (or even
+   without) responsive-header.js adding its class. */
+header .brand {
+  --brand-h: 35px;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+  text-decoration: none;
+}
+header .brand-logo {
+  display: block;
+  flex: none;
+  height: var(--brand-h);
+  width: auto;
+  max-height: none;
+  object-fit: contain;
+}
 .pg-app-header {
   box-sizing: border-box;
   position: relative;
   z-index: 20;
+  display: flex;
+  align-items: center;
   height: 56px !important;
   min-height: 56px;
   padding-block: 0 !important;
-  padding-inline: clamp(10px, 2.2vw, 28px) !important;
+  /* Same inset as the landing header's .wrap (max-width:1080px, 20px
+     side padding): logo at left, actions at right, one shared column. */
+  padding-inline: max(20px, calc((100vw - 1080px) / 2 + 20px)) !important;
   gap: 10px;
 }
 .pg-app-header .brand {
@@ -49,6 +76,17 @@
   justify-content: flex-end;
   gap: 7px;
   min-width: 0;
+  /* No auto margin here: the quick-controls group before this container
+     carries the header's single margin-left:auto, which pushes the
+     whole right-hand group (quick buttons + these actions) to the
+     right edge as one cluster. */
+  margin-left: 0;
+}
+/* Headers with no quick-controls group (e.g. Open Mic, which has no
+   voice/fullscreen buttons): the actions container carries the auto
+   margin itself, so its buttons still sit at the right edge. */
+.pg-app-header:not(:has(> .pg-header-quick)) .top-actions.pg-header-actions,
+.pg-app-header:not(:has(> .pg-header-quick)) .header-tools.pg-header-actions {
   margin-left: auto;
 }
 .pg-app-header .pg-header-quick {
@@ -57,6 +95,11 @@
   justify-content: flex-end;
   gap: 7px;
   min-width: 0;
+  /* The header's single auto margin: it pushes this group — and the
+     actions container right after it — to the right edge as one
+     cluster. The actions container must NOT also carry an auto
+     margin, or the free space would split between the two and strand
+     these buttons (e.g. voice) in the centre of the header. */
   margin-left: auto;
 }
 .pg-app-header .pg-header-quick .icon-btn {
@@ -86,9 +129,11 @@
 .pg-header-toggle svg { width: 20px; height: 20px; display: block; }
 
 @media (max-width: 560px) {
-  .pg-app-header { padding-inline: 10px !important; gap: 6px; }
+  .pg-app-header { gap: 6px; }
   .pg-app-header .brand { --brand-h: 31px; gap: 7px; }
-  .pg-header-toggle { display: grid; flex-basis: 32px; width: 32px; height: 32px; margin-left: 0; }
+  .pg-app-header .pg-header-quick { margin-left: auto; }
+  .pg-header-toggle { display: grid; flex-basis: 32px; width: 32px; height: 32px; margin-left: auto; }
+  .pg-app-header .pg-header-quick + .pg-header-toggle { margin-left: 0; }
   .pg-app-header .pg-header-quick { gap: 4px; }
   .pg-app-header .pg-header-quick .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
   .pg-app-header .top-actions.pg-header-actions,
@@ -96,7 +141,7 @@
     display: none !important;
     position: absolute;
     top: calc(100% + 1px);
-    right: 8px;
+    right: 20px;
     z-index: 50;
     width: max-content;
     max-width: calc(100vw - 16px);
@@ -118,18 +163,19 @@
 }
 
 @media (max-width: 360px) {
-  .pg-app-header { gap: 4px; padding-inline: 7px !important; }
+  .pg-app-header { gap: 4px; }
   .pg-app-header .brand { --brand-h: 28px; gap: 6px; }
   .pg-header-toggle { flex-basis: 30px; width: 30px; height: 30px; }
   .pg-app-header .pg-header-quick { gap: 3px; }
   .pg-app-header .pg-header-quick .icon-btn { width: 28px; height: 28px; }
 }
 
-/* Very narrow phones: one more logo step so the wordmark, the quick
-   controls and the hamburger all stay on a single header row. */
+/* Very narrow phones: compact quick controls only (no logo step —
+   see the matching note inside the block). */
 @media (max-width: 400px) {
-  .pg-app-header .brand { --brand-h: 26px; gap: 5px; }
-  .pg-app-header { gap: 3px; padding-inline: 6px !important; }
+  /* No logo step here: the icon keeps the landing sizes above
+     (31px down to 361px, 28px at <=360px) at every phone width. */
+  .pg-app-header { gap: 3px; }
   .pg-app-header .pg-header-quick { gap: 3px; }
   .pg-app-header .pg-header-quick .icon-btn { width: 27px; height: 27px; border-radius: 8px; }
   .pg-header-toggle { flex-basis: 29px; width: 29px; height: 29px; }

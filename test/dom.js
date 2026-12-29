@@ -323,8 +323,10 @@ const seqPickState = mkState({
 [30, 31, 32, 33, 34, 35].forEach(i => { seqPickState.board[i].chip = 0; });
 MockWS.emit(seqPickState);
 ok([30, 31, 32, 33, 34].every(i => document.querySelector(`.cell[data-i="${i}"]`).classList.contains('sequence-cell')), 'completed five-card line remains visibly marked');
-const sequenceRule = sequenceCss.match(/\.sequence-cell\s*\{([^}]*)\}/)?.[1] || '';
-ok(/border-color:\s*#273147/i.test(sequenceRule) && /animation:\s*none/i.test(sequenceRule) && /box-shadow:\s*inset/i.test(sequenceRule) && !/box-shadow:\s*[^;]*,\s*0\s+0\s+\d+px/i.test(sequenceRule), 'completed line uses a steady dark border with no glow or pulse');
+const sequenceRule = sequenceCss.match(/\.cell\.sequence-cell\s*\{([^}]*)\}/)?.[1] || '';
+ok(/border:\s*4px\s+solid\s+var\(--seq-color/i.test(sequenceRule) && /box-shadow:\s*none/i.test(sequenceRule) && /animation:\s*none/i.test(sequenceRule) && !/273147/.test(sequenceRule) && !/box-shadow:\s*[^;]*,\s*0\s+0\s+\d+px/i.test(sequenceRule), 'completed line uses one thick team-colour border with no glow, pulse or extra style');
+ok(!/\.cell\.sequence-cell\s+\.chip::before/.test(sequenceCss) && !/\.chip\.locked-chip::after/.test(sequenceCss), 'completed sequence adds no band or ring on the chip itself');
+ok(/\.cell \.chip \{[^}]*width:\s*56%/.test(sequenceCss) && !/height:\s*86%/.test(sequenceCss), 'chips are small (56% of card width, centred) so corner numbers stay visible');
 ok(!document.querySelector('.cell[data-i="35"]').classList.contains('sequence-cell'), 'extra card in the overlong line is not included in the selected sequence');
 document.querySelector('.cell[data-i="31"]').click();
 ok(document.querySelector('.cell[data-i="35"]').classList.contains('sequence-next-endpoint'), 'first endpoint highlights its matching far endpoint');

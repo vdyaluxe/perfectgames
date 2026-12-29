@@ -866,7 +866,14 @@ input { font: inherit; color: var(--text); }
 
 .cell .chip {
   position: absolute;
-  inset: 20%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  /* Small centred token: 56% of the card WIDTH (cards are taller than
+     wide, so sizing by height covered the whole card). The rank and
+     suit in all four corners stay fully visible around the chip. */
+  width: 56%;
+  aspect-ratio: 1 / 1;
   z-index: 2;
   border-radius: 50%;
   background:
@@ -883,14 +890,10 @@ input { font: inherit; color: var(--text); }
      Only freshly placed chips animate via .new-chip below. */
 }
 .cell .chip.new-chip { animation: chipIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes chipIn { from { transform: scale(0.3); opacity: 0.4; } }
-.cell .chip.locked-chip::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 2px dashed rgba(246, 196, 83, 0.8);
-}
+@keyframes chipIn { from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.4; } }
+/* Locked (completed-sequence) chips carry no marker of their own:
+   the thick team-colour border on the card (see .cell.sequence-cell)
+   is the one and only completed-sequence style. */
 
 /* persistent golden ring on the LAST card played — everyone can see
    which card was used most recently */
@@ -994,9 +997,9 @@ input { font: inherit; color: var(--text); }
 }
 .cell.pop .chip { animation: chipPop 0.3s ease; }
 @keyframes chipPop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.28); }
-  100% { transform: scale(1); }
+  0% { transform: translate(-50%, -50%) scale(1); }
+  40% { transform: translate(-50%, -50%) scale(1.28); }
+  100% { transform: translate(-50%, -50%) scale(1); }
 }
 .cell.gone { animation: gone 0.35s ease; }
 @keyframes gone { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.1); opacity: 0; } }
@@ -1713,12 +1716,13 @@ input { font: inherit; color: var(--text); }
 .host-recovery-seat > strong { font-size: 12px; }
 .host-recovery-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .host-recovery-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
-.sequence-cell {
-  /* Completed lines stay easy to find without competing with active-turn cues. */
-  border-color: #273147 !important;
-  outline: 2px solid #273147;
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 2px rgba(17, 24, 39, 0.92);
+.cell.sequence-cell {
+  /* Completed sequence: a single thick border in that team's colour
+     (--seq-color is set per cell by paintSequenceHighlights()).
+     No glow, no pulse, no band on the chip, no other extra style. */
+  border: 4px solid var(--seq-color, #f6c453);
+  outline: none;
+  box-shadow: none;
   filter: none;
   animation: none;
   z-index: 1;
@@ -1795,48 +1799,21 @@ body.sequence-fullscreen #hand .card{max-width:62px}
 
 /* ================================================================
    CHIP + BOARD FIXES
-   1. rounder, more tactile tokens
-   2. completed sequences read at a glance (kept calm + static — the
-      existing "no glow / no pulse" rule for .sequence-cell is honoured)
+   1. small centred chips (corner rank/suit stays visible)
+   2. completed sequences = thick team-colour border on their cards only
+      (no glow / no pulse / no chip band)
    3. more board in immersive (fullscreen) play
    4. first-sequence milestone banner
    ================================================================ */
 
-/* --- 1. chunkier chip ------------------------------------------------ */
-.cell .chip {
-  inset: auto;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  aspect-ratio: 1 / 1;
-  height: 86%;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.62),
-    inset 0 0 0 3.5px rgba(0, 0, 0, 0.30),
-    0 2px 7px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.35);
-}
+/* --- 1+2. small centred chip; completed sequence = thick team border -----
+   Chip sizing lives in the base .cell .chip rule (width: 56% of the card,
+   centred) so the corner rank/suit stays visible. A completed sequence is
+   shown ONLY by the thick team-colour border on its cards
+   (.cell.sequence-cell above): no band across the chip, no glow, no
+   outline, no dashed locked ring. */
 /* keep the "just played" pop animation on top of the centering transform */
 .cell .chip.new-chip { animation: chipInPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
-
-/* --- 2. completed sequence = a bold team-coloured band on the token ---- */
-.cell.sequence-cell .chip::before {
-  content: "";
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 50%;
-  height: 34%;
-  margin-top: -17%;
-  border-radius: 999px;
-  background: var(--seq-color, #f6c453);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 3px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-}
-.cell.sequence-cell .chip { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), inset 0 0 0 3.5px rgba(0, 0, 0, 0.30), 0 2px 8px rgba(0, 0, 0, 0.6); }
-/* the whole run reads as one connected line */
-.cell.sequence-cell { outline-color: var(--seq-color, #f6c453); }
 
 /* --- 3. more board in immersive play --------------------------------- */
 body.sequence-fullscreen #boardWrap { flex: 1 1 auto; }

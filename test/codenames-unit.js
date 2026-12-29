@@ -31,4 +31,53 @@ const roles=entries=>entries.map(([id,team,role])=>({id,name:id.toUpperCase(),co
 {
  const original=Math.random;try{for(const [difficulty,roll,extra] of [['easy',.99,0],['normal',.2,1],['expert',.05,2]]){Math.random=()=>.5;const g=cn.createGame({variant:'classic',soloRole:'spymaster',botDifficulty:difficulty,seats:[{id:'you',name:'You'},{id:'b1',name:'Bot 1',isBot:true},{id:'b2',name:'Bot 2',isBot:true},{id:'b3',name:'Bot 3',isBot:true}]});g.turnTeam='red';Math.random=()=>roll;assert(cn.apply(g,'you',{t:'clue',word:'Quasar',number:2}).ok);assert.equal(g.botExtraAllowance,extra);assert.equal(g.guessCap,2+extra);}}finally{Math.random=original}console.log('✓ Bot difficulty makes exact-count guesses common, with occasional +1/+2 risk');
 }
+{
+ const groups=Object.entries(cn.WORD_GROUPS);
+ assert(groups.length>=33,'expanded pool keeps at least 33 categories');
+ assert(cn.WORDS.length>=3000,`expanded pool has ${cn.WORDS.length} unique words`);
+ for(const [cat,words] of groups){assert(words.trim().split(/\s+/).length>=25,`${cat} has at least 25 words`);assert(cn.TAG_ALIASES[cat]?.length,`${cat} has bot clue aliases`)}
+ assert(cn.WORDS.every(w=>/^[a-z]+$/.test(w)),'built-in words are lowercase single tokens');
+ const seats=[{id:'a',name:'A'},{id:'b',name:'B'}];
+ for(const [key,preset] of Object.entries(cn.WORD_LIST_PRESETS)){const resolved=cn.resolveWordPack({wordListPreset:key});assert(resolved.list.length>=25,`${key} preset resolves`);if(preset.categories)assert.equal(resolved.label,preset.label)}
+ const nature=cn.createGame({seats,variant:'classic',wordListPreset:'nature'});const natureWords=new Set(cn.wordsForCategories(cn.WORD_LIST_PRESETS.nature.categories));assert(nature.cards.every(c=>natureWords.has(c.word)),'nature preset board only uses nature words');assert.equal(cn.publicState(nature,'a').wordPackLabel,'Nature & outdoors');
+ const cats=cn.createGame({seats,variant:'classic',wordPackMode:'categories',wordCategories:['kitchen','bogus']});const kitchen=new Set(cn.wordsForCategories(['kitchen']));assert(cats.cards.every(c=>kitchen.has(c.word)),'category pack board only uses selected category');assert.deepEqual(cn.publicState(cats,'a').wordCategoriesUsed,['kitchen']);
+ const auto=cn.createGame({seats,variant:'classic',wordPackMode:'categories',autoCategories:true,wordCategories:['food']});assert.equal(cn.publicState(auto,'a').wordCategoriesUsed.length,4);const autoWords=new Set(cn.wordsForCategories(cn.publicState(auto,'a').wordCategoriesUsed));assert(auto.cards.every(c=>autoWords.has(c.word)),'auto category board matches the auto-picked categories');
+ assert.deepEqual(cn.parseCustomWords('Apple\nbanana split, cherry\n- date\n2. elder berry\napple\nbad!!'),['apple','banana split','cherry','date','elder berry']);
+ const mine=['amber','birch','cinder','dahlia','ember','flint','garnet','harbor','iris','jade','keel','linden','magnet','nutmeg','onyx','pumice','quartz','rowan','saffron','topaz','umber','velvet','walnut','willow','xenon','yarrow','zephyr','atlas','basil','cobalt'];
+ const manual=cn.createGame({seats,variant:'classic',wordPackMode:'manual',customWords:mine.join('\n')});assert(manual.cards.every(c=>mine.includes(c.word)),'manual pack board only uses custom words');assert.equal(cn.publicState(manual,'a').wordPackLabel,'Custom words');
+ const few=cn.createGame({seats,variant:'classic',wordPackMode:'manual',customWords:'one two'});assert.equal(cn.publicState(few,'a').wordPackLabel,'Full pool','too-small custom pack falls back to full pool');
+ console.log('✓ Expanded pool, preset lists, category packs, auto categories, and manual custom words');
+}
+{
+ const foods=cn.WORD_GROUPS.food.split(' ').slice(0,24);
+ const crafted=[...foods,'quasar'].map(word=>({word}));
+ const craftedKey=cn.makeClassicKey(crafted,'red');
+ assert.equal(craftedKey[24],'assassin','classic assassin sits on the one category-outlier word');
+ assert.equal(craftedKey.filter(x=>x==='red').length,9);assert.equal(craftedKey.filter(x=>x==='blue').length,8);assert.equal(craftedKey.filter(x=>x==='neutral').length,7);
+ const seats=[{id:'a',name:'A'},{id:'b',name:'B'}];
+ const overlapOf=(g,i,refs)=>cn.wordCategoryOverlap(g.cards[i].word,refs.map(j=>g.cards[j].word));
+ for(let t=0;t<40;t++){
+  const g=cn.createGame({seats,variant:'classic'});
+  const idx=g.keys.indexOf('assassin');
+  const scores=g.cards.map((c,i)=>cn.wordCategoryOverlap(c.word,g.cards.filter((_,j)=>j!==i).map(x=>x.word)));
+  assert.equal(scores[idx],Math.min(...scores),`classic assassin is a most-irrelevant word on board ${t}`);
+ }
+ for(let t=0;t<40;t++){
+  const g=cn.createGame({seats,variant:'duet'});
+  const [ka,kb]=g.keys;
+  assert.equal(ka.filter(x=>x==='assassin').length,3);assert.equal(kb.filter(x=>x==='assassin').length,3);
+  assert.equal(ka.filter((k,i)=>k==='assassin'&&kb[i]==='agent').length,1,'one A assassin is a B agent');
+  assert.equal(kb.filter((k,i)=>k==='assassin'&&ka[i]==='agent').length,1,'one B assassin is an A agent');
+  const aAgents=ka.map((k,i)=>k==='agent'?i:null).filter(i=>i!=null);
+  const bAgents=kb.map((k,i)=>k==='agent'?i:null).filter(i=>i!=null);
+  const outside=ka.map((_,i)=>i).filter(i=>ka[i]!=='agent'&&kb[i]!=='agent');
+  const aOutsideAss=outside.filter(i=>ka[i]==='assassin');
+  const aOutsideRest=outside.filter(i=>ka[i]!=='assassin');
+  if(aOutsideAss.length&&aOutsideRest.length)assert(Math.max(...aOutsideAss.map(i=>overlapOf(g,i,aAgents)))<=Math.min(...aOutsideRest.map(i=>overlapOf(g,i,aAgents))),'A outside assassins are the least relevant to A agents');
+  const bOutsideAss=outside.filter(i=>kb[i]==='assassin');
+  const bOutsideRest=outside.filter(i=>kb[i]!=='assassin'&&ka[i]!=='assassin');
+  if(bOutsideAss.length&&bOutsideRest.length)assert(Math.max(...bOutsideAss.map(i=>overlapOf(g,i,bAgents)))<=Math.min(...bOutsideRest.map(i=>overlapOf(g,i,bAgents))),'B outside assassins are the least relevant to B agents');
+ }
+ console.log('✓ Assassin sits on the most category-irrelevant word (Classic 1, Duet 3 per side)');
+}
 console.log('Codenames engine tests passed.');
