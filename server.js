@@ -8,6 +8,7 @@
  * ============================================================ */
 
 const path = require('path');
+const fs = require('node:fs');
 const express = require('express');
 const http = require('http');
 const crypto = require('node:crypto');
@@ -21,16 +22,33 @@ const phase10 = require('./src/phase10.js');
 const skipbo = require('./src/skipbo.js');
 const codenames = require('./src/codenames.js');
 
+// Load KEY=VALUE lines from a local .env file if present. Real environment
+// variables (hosting panel / shell) always win over the file.
+try {
+  const envText = fs.readFileSync(path.join(__dirname, '.env'), 'utf8');
+  for (const line of envText.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    if (!(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+} catch { /* no .env file: fine */ }
+
 const PORT = process.env.PORT || 8080;
-// The public Open Relay demo secret is provider-published. For a private
-// coturn/Metered REST-style relay, set OPENMIC_TURN_URLS and
-// OPENMIC_TURN_SHARED_SECRET on the server; only short-lived credentials are
-// sent to browsers, never the shared secret itself.
+// The public Open Relay demo secret is provider-published. For a private relay
+// there are two server-side options:
+// 1) Metered dashboard credential (simplest): set OPENMIC_TURN_USERNAME and
+//    OPENMIC_TURN_CREDENTIAL to the username/password from a Metered TURN
+//    credential ("Show ICE Servers Array"). OPENMIC_TURN_URLS is optional;
+//    Metered's standard + global relay URLs are used by default.
+// 2) Coturn/Metered REST-style: set OPENMIC_TURN_URLS and
+//    OPENMIC_TURN_SHARED_SECRET; only short-lived HMAC credentials are sent
+//    to browsers, never the shared secret itself.
 const OPEN_RELAY_SECRET = 'openrelayprojectsecret';
 
 function openMicIceServers() {
   const servers = [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.relay.metered.ca:80'] },
     {
       urls: [
         'turn:staticauth.openrelay.metered.ca:80?transport=udp',
@@ -42,10 +60,31 @@ function openMicIceServers() {
     },
   ];
   const customUrls = String(process.env.OPENMIC_TURN_URLS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const staticUsername = String(process.env.OPENMIC_TURN_USERNAME || '').trim();
+  const staticCredential = String(process.env.OPENMIC_TURN_CREDENTIAL || '').trim();
   if (customUrls.length && process.env.OPENMIC_TURN_SHARED_SECRET) {
     servers.unshift({ urls: customUrls, ...turnRestCredentials(process.env.OPENMIC_TURN_SHARED_SECRET) });
   }
+  if (staticUsername && staticCredential) {
+    const urls = customUrls.length ? customUrls : [
+      'turn:standard.relay.metered.ca:80',
+      'turn:standard.relay.metered.ca:80?transport=tcp',
+      'turn:standard.relay.metered.ca:443',
+      'turns:standard.relay.metered.ca:443?transport=tcp',
+      'turn:global.relay.metered.ca:80',
+      'turn:global.relay.metered.ca:80?transport=tcp',
+      'turn:global.relay.metered.ca:443',
+      'turns:global.relay.metered.ca:443?transport=tcp',
+    ];
+    servers.unshift({ urls, username: staticUsername, credential: staticCredential });
+  }
   return servers;
+}
+
+function openMicTurnMode() {
+  if (String(process.env.OPENMIC_TURN_USERNAME || '').trim() && String(process.env.OPENMIC_TURN_CREDENTIAL || '').trim()) return 'metered-credential';
+  if (String(process.env.OPENMIC_TURN_URLS || '').trim() && process.env.OPENMIC_TURN_SHARED_SECRET) return 'shared-secret';
+  return 'demo';
 }
 
 function turnRestCredentials(secret) {
@@ -56,7 +95,7 @@ function turnRestCredentials(secret) {
 const app = express();
 app.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.get('/openmic/ice-config', (req, res) => {
-  res.json({ iceServers: openMicIceServers() });
+  res.json({ iceServers: openMicIceServers(), turnMode: openMicTurnMode() });
 });
 app.get(['/sequence', '/sequence/'], (req, res) =>
   res.sendFile(path.join(__dirname, 'public', 'sequence', 'index.html')));
@@ -1183,4 +1222,5 @@ setInterval(() => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Perfect Games running on http://0.0.0.0:${PORT}`);
+  console.log(`Open Mic TURN mode: ${openMicTurnMode()}`);
 });
