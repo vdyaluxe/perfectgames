@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/codenames-unit.js && node test/codenames-dom.js && node test/codenames-server.js && node test/skipbo-unit.js && node test/skipbo-dom.js && node test/skipbo-server.js && node test/phase10-unit.js && node test/phase10-dom.js && node test/phase10-server.js && node test/unit.js && node test/ludo-unit.js && node test/uno-unit.js && node test/monopolydeal-unit.js && node test/openmic-dom.js && node test/openmic-server.js && node test/catalog.js && node test/host-ownership.js && node test/ttt-unit.js && node test/seq-ui.js && node test/dom.js && node test/responsive-header.js && node test/seat-tools-dom.js && node test/seat-tools-server.js"
+    "test": "node test/codenames-unit.js && node test/codenames-dom.js && node test/codenames-server.js && node test/skipbo-unit.js && node test/skipbo-dom.js && node test/skipbo-server.js && node test/phase10-unit.js && node test/phase10-dom.js && node test/phase10-server.js && node test/unit.js && node test/ludo-unit.js && node test/uno-unit.js && node test/monopolydeal-unit.js && node test/openmic-dom.js && node test/openmic-server.js && node test/catalog.js && node test/host-ownership.js && node test/ttt-unit.js && node test/seq-ui.js && node test/dom.js && node test/responsive-header.js && node test/game-call-dom.js && node test/seat-tools-dom.js && node test/seat-tools-server.js"
   },
   "keywords": [
     "games",

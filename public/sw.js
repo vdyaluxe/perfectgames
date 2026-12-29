@@ -14,7 +14,7 @@
  * ever sees http(s) requests, so realtime play is unaffected.
  * ============================================================ */
 
-const CACHE_VERSION = 'pg-v31';
+const CACHE_VERSION = 'pg-v36';
 const OFFLINE_URL = '/offline.html';
 
 // Small shell so the hub + offline page can render without a network hit.
@@ -25,6 +25,9 @@ const PRECACHE_URLS = [
   '/shared/icons.js',
   '/shared/responsive-header.css',
   '/shared/responsive-header.js',
+  '/shared/game-call.css',
+  '/shared/game-call.js',
+  '/shared/poster-brand.css',
   '/shared/sound.js',
   '/shared/vendor/qrcode.js',
   '/icons/icon-192.png',

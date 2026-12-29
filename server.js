@@ -172,9 +172,10 @@ function sanitizeCodenamesWordOptions(options = {}) {
   };
 }
 
-function createRoom(type, options = {}) {
+function createRoom(type, options = {}, forcedCode = null) {
   let code;
-  do { code = newCode(); } while (rooms.has(code));
+  if (forcedCode) code = String(forcedCode).toUpperCase();
+  else do { code = newCode(); } while (rooms.has(code));
   const wordOptions = type === 'codenames' ? sanitizeCodenamesWordOptions(options) : {};
   const room = {
     code,
@@ -188,11 +189,43 @@ function createRoom(type, options = {}) {
     botTimer: null,
     phase10Timer: null,
     local: false,       // hotseat: all seats share this one device
+    linkedGameCode: null, // set only on an Open Mic room created for a game room
     teamColors: { red: null, blue: null }, // codenames custom team colors (null = default)
     createdAt: Date.now(),
     lastActive: Date.now(),
   };
   rooms.set(code, room);
+  return room;
+}
+
+const voiceCodeForGame = code => `${String(code || '').trim().toUpperCase()}V`;
+
+function linkedGameSeatProof(gameCode, msg) {
+  const gameRoom = rooms.get(String(gameCode || '').toUpperCase());
+  if (!gameRoom || gameRoom.type === 'openmic' || gameRoom.local || !msg?.token) return false;
+  const wanted = sanitizeName(msg.name).trim().toLowerCase();
+  const seat = gameRoom.seats.find(x => !x.isBot && x.token === String(msg.token));
+  return !!seat && seat.name.trim().toLowerCase() === wanted;
+}
+
+function voiceRoomProof(room, msg) {
+  if (!room?.linkedGameCode) return true;
+  const token = msg?.token ? String(msg.token) : '';
+  const wanted = sanitizeName(msg?.name).trim().toLowerCase();
+  const voiceSeat = token ? room.seats.find(x => !x.isBot && x.token === token) : null;
+  if (voiceSeat?.disconnected && voiceSeat.name.trim().toLowerCase() === wanted) return true;
+  return linkedGameSeatProof(room.linkedGameCode, msg);
+}
+
+function ensureLinkedVoiceRoom(msg) {
+  const gameCode = String(msg?.voiceFor || '').trim().toUpperCase();
+  const voiceCode = voiceCodeForGame(gameCode);
+  if (!gameCode || String(msg?.room || '').trim().toUpperCase() !== voiceCode) return null;
+  const existing = rooms.get(voiceCode);
+  if (existing) return existing.type === 'openmic' && existing.linkedGameCode === gameCode ? existing : null;
+  if (!linkedGameSeatProof(gameCode, msg)) return null;
+  const room = createRoom('openmic', {}, voiceCode);
+  room.linkedGameCode = gameCode;
   return room;
 }
 
@@ -739,8 +772,10 @@ wss.on('connection', (ws) => {
       }
       case 'join': {
         if (ws.roomCode) return;
-        const room = rooms.get(String(msg.room || '').toUpperCase());
+        let room = rooms.get(String(msg.room || '').toUpperCase());
+        if (!room && msg.voiceFor) room = ensureLinkedVoiceRoom(msg);
         if (!room) { sendErr(ws, 'Room not found. Double-check the code.'); return; }
+        if (room.linkedGameCode && !voiceRoomProof(room, msg)) { sendErr(ws, 'Open the voice call from your game room.'); return; }
         const name = sanitizeName(msg.name);
         const token = msg.token || null;
         const tokenSeat = token ? room.seats.find(s => !s.isBot && s.token === token) : null;

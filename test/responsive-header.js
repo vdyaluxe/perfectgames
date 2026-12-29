@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'public/shared/responsive-header.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'public/shared/responsive-header.css'), 'utf8');
-const dom = new JSDOM(`<!doctype html><header id="topbar"><a class="brand"><img class="brand-logo" alt="Perfect Games"></a><div class="top-actions"><button id="btnSound" class="icon-btn">Sound</button><button id="btnVoice" class="icon-btn">Voice</button><button id="btnFullscreen" class="icon-btn">Fullscreen</button><button id="rulesBtn">Rules</button><button id="leaveBtn" class="hidden">Leave</button></div></header><main id="outside"></main>`, { runScripts: 'outside-only' });
+const dom = new JSDOM(`<!doctype html><header id="topbar"><a class="brand"><img class="brand-logo" alt="Perfect Games"></a><div class="top-actions"><button id="gameCallBtn" class="icon-btn">Call</button><button id="btnSound" class="icon-btn">Sound</button><button id="btnVoice" class="icon-btn">Voice</button><button id="btnFullscreen" class="icon-btn">Fullscreen</button><button id="rulesBtn">Rules</button><button id="leaveBtn" class="hidden">Leave</button></div></header><main id="outside"></main>`, { runScripts: 'outside-only' });
 const { window } = dom;
 window.eval(source);
 window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
@@ -21,7 +21,7 @@ assert.ok(header.classList.contains('pg-app-header'), 'marks the header for comp
 assert.equal(actions.children.length, 3, 'keeps sound, rules and leave in the hamburger menu');
 const quick = window.document.querySelector('.pg-header-quick');
 assert.ok(quick, 'creates a visible quick-controls group outside the menu');
-for (const id of ['btnVoice', 'btnFullscreen']) {
+for (const id of ['gameCallBtn', 'btnVoice', 'btnFullscreen']) {
   assert.equal(window.document.getElementById(id).parentElement, quick, `${id} stays outside the hamburger menu`);
 }
 assert.equal(window.document.getElementById('btnSound').parentElement, actions, 'sound effects live inside the hamburger menu');

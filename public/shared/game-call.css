@@ -1,0 +1,137 @@
+/* Shared in-room voice-call button and embedded Open Mic panel. */
+#gameCallBtn {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto !important;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: inherit;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .18);
+  font: inherit;
+  cursor: pointer;
+}
+#gameCallBtn svg { width: 17px; height: 17px; flex: none; }
+#gameCallBtn .game-call-label { font-size: 12px; font-weight: 850; line-height: 1; }
+#gameCallBtn.is-ready { border-color: rgba(123, 224, 195, .55); }
+#gameCallBtn.is-unavailable { opacity: .58; }
+#gameCallBtn.is-live {
+  color: #10241f;
+  background: linear-gradient(135deg, #a9f0dc, #67cfb1);
+  border-color: rgba(169, 240, 220, .9);
+}
+#gameCallBtn:hover, #gameCallBtn:focus-visible { background: rgba(255, 255, 255, .15); outline: none; }
+#gameCallBtn.is-live:hover, #gameCallBtn.is-live:focus-visible { background: linear-gradient(135deg, #bcffe9, #79dfc0); }
+
+#gameCallPanel {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: end center;
+  padding: 14px;
+  pointer-events: none;
+}
+#gameCallPanel.hidden { display: none !important; }
+.game-call-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 9, 16, .55);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+}
+.game-call-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(720px, calc(100dvh - 28px));
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 20px;
+  background: #131a26;
+  color: #f2f5f8;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  pointer-events: auto;
+}
+.game-call-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+  background: #182233;
+}
+.game-call-head strong { display: block; font-size: 15px; line-height: 1.2; }
+.game-call-head small { display: block; margin-top: 2px; color: #9eabba; font-size: 11px; }
+.game-call-head-actions { display: flex; gap: 8px; flex: none; }
+.game-call-head-actions button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.game-call-head-actions button:hover, .game-call-head-actions button:focus-visible { background: rgba(255, 255, 255, .15); outline: none; }
+.game-call-head-actions .game-call-end {
+  border-color: rgba(255, 140, 150, .45);
+  background: rgba(255, 92, 105, .16);
+  color: #ffb3b4;
+}
+.game-call-frame { flex: 1; min-height: 0; background: #111722; }
+.game-call-frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #111722; }
+.game-call-hint {
+  margin: 0;
+  padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  color: #9eabba;
+  font-size: 11px;
+  line-height: 1.45;
+  background: #141d2b;
+}
+.game-call-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 140;
+  max-width: calc(100vw - 24px);
+  padding: 10px 15px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: #273544;
+  color: #eef4f7;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, .45);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.game-call-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  #gameCallBtn { min-width: 32px; height: 32px; padding: 0 8px; }
+  #gameCallBtn svg { width: 16px; height: 16px; }
+  #gameCallBtn .game-call-label { display: none; }
+  #gameCallPanel { place-items: stretch; padding: 0; }
+  .game-call-card { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+}
+@media (max-width: 400px) {
+  #gameCallBtn { min-width: 27px; height: 27px; padding: 0 6px; }
+  #gameCallBtn svg { width: 14px; height: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-call-toast { transition: none; }
+}

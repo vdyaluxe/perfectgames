@@ -1,0 +1,33 @@
+/* Perfect Games icon badge centred over the AI sparkle watermark on
+   generated game posters (measured at 91% across, 84% down on every
+   960x540 poster). The translucent backing chip hides the sparkle even
+   through the icon's transparent gaps. */
+.poster-wrap { position: relative; }
+.poster-brand-cover {
+  position: absolute;
+  left: 91%;
+  top: 84%;
+  z-index: 4;
+  width: clamp(28px, 8%, 58px);
+  aspect-ratio: 1;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 24%;
+  background: rgba(7, 17, 30, .72);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .14);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.poster-brand-cover > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Codenames crops its poster into a shorter hero box, which shifts the
+   watermark lower inside the visible frame. */
+.poster-brand-cover--lower { top: 89.5%; }
+.poster-brand-wrap { margin: 0 auto; }
+.poster-brand-wrap--codenames { width: min(100%, 600px); margin-bottom: 23px; }
+.poster-brand-wrap--codenames .hero-art { margin-bottom: 0; }
+.poster-brand-wrap--wide { width: min(100%, 680px); }
