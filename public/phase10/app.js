@@ -505,17 +505,26 @@ function sendChat(event) {
   if (!text) return; send({ t: 'chat', text }); input.value = ''; input.focus();
 }
 function chooseVoice(voices) {
+  if (window.PGVoice && !PGVoice.isGu()) {
+    const feminineEn = voice => /female|feminine|woman|aditi|ananya|anjali|heera|neerja|priya|raveena|shreya/i.test(voice.name || '');
+    return voices.find(voice => /^en[-_]in/i.test(voice.lang || '') && feminineEn(voice))
+      || voices.find(voice => /^en[-_]/i.test(voice.lang || '') && feminineEn(voice))
+      || voices.find(voice => /^en[-_]in/i.test(voice.lang || ''))
+      || voices.find(voice => /^en[-_]/i.test(voice.lang || ''))
+      || null;
+  }
   const gu = voices.filter(voice => /^gu[-_]in/i.test(voice.lang || ''));
   const feminine = voice => /female|feminine|woman|aarti|aditi|ananya|anjali|dhwani|heera|hetal|janki|kalpana|neerja|pooja|priya|raveena|shreya/i.test(voice.name || '');
   return gu.find(feminine) || voices.find(voice => /^en[-_]in/i.test(voice.lang || '') && feminine(voice)) || gu[0] || voices.find(feminine) || null;
 }
-function speak(text, interrupt = false) {
+function speak(text, interrupt = false, guText) {
   if (!S.voiceOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   try {
     if (interrupt) { window.speechSynthesis.cancel(); S.speechWaitId++; }
     const id = S.speechWaitId, voices = window.speechSynthesis.getVoices();
-    S.speechVoice ||= chooseVoice(voices);
-    const utterance = new SpeechSynthesisUtterance(text);
+const langNow = window.PGVoice ? PGVoice.get() : 'en';
+    if (!S.speechVoice || S.speechVoiceLang !== langNow) { S.speechVoice = chooseVoice(voices); S.speechVoiceLang = langNow; }
+    const utterance = new SpeechSynthesisUtterance(window.PGVoice ? PGVoice.pick(text, guText) : text);
     utterance.lang = S.speechVoice?.lang || 'en-IN'; utterance.rate = .96; utterance.pitch = 1.08;
     if (S.speechVoice) utterance.voice = S.speechVoice;
     if (id === S.speechWaitId && S.voiceOn) window.speechSynthesis.speak(utterance);
@@ -525,11 +534,11 @@ function announceTurn(state) {
   const seat = state.seats.find(item => item.id === state.turn);
   if (!seat) return;
   const name = seat.name.replace(/\s*\(bot\)\s*$/i, '').trim();
-  speak(state.isLocal ? `Pass the device to ${name}.` : `It's ${name}'s turn.`, true);
+  speak(state.isLocal ? `Pass the device to ${name}.` : `It's ${name}'s turn.`, true, state.isLocal ? `ડિવાઇસ ${name} ને આપો.` : `${name} નો વારો છે.`);
 }
 function announceChat(message) {
   const text = String(message?.text || '').trim();
-  if (text) speak(`${message.name || 'Player'} says: ${text}`);
+  if (text) speak(`${message.name || 'Player'} says: ${text}`, false, `${message.name || 'Player'} કહે છે: ${text}`);
 }
 function showPassOverlay() {
   modal(`<div class="eyebrow">PASS &amp; PLAY</div><h2>Pass the device to ${esc(S.passTo)}</h2><p>Keep the next hand private. Tap when the next player is ready.</p><button id="readyHand" class="btn primary" style="width:100%">Ready · show my cards</button>`);

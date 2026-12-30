@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Perfect Games">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="/uno/style.css?v=14">
+<link rel="stylesheet" href="/uno/style.css?v=27">
 <link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"></head>
 <body data-game="uno">
 
@@ -27,6 +27,7 @@
     <button id="btnInstall" class="ghost icon-btn hidden" title="Install app" data-icon="install"></button>
     <button id="btnHome" class="ghost icon-btn" title="Back to menu" data-icon="home"></button>
     <button id="btnSound" class="ghost icon-btn" title="Sound" data-icon="sound"></button>
+    <button id="btnRules" class="ghost icon-btn" title="Official rules" data-icon="book"></button>
     <button id="btnVoice" class="ghost icon-btn" title="Voice announcements on" aria-label="Toggle voice announcements" aria-pressed="true" data-icon="voice"></button>
     <button id="btnLeave" class="ghost icon-btn danger hidden" title="Leave room" data-icon="leave"></button>
   </div>
@@ -42,7 +43,7 @@
       <h1 class="mode-title">UNO</h1>
       <p class="mode-sub">The fast card game of <b>colors &amp; numbers</b>. Match the discard pile, drop <b>Skips, Reverses, +2s</b> and nail your <b>UNO!</b> call.</p>
       <div class="mode-pills">
-        <span class="pill"><span data-icon="cards" data-size="14"></span>108 cards</span>
+        <span class="pill" id="pillCards"><span data-icon="cards" data-size="14"></span>108 cards</span>
         <span class="pill"><span data-icon="users" data-size="14"></span>2–6 players</span>
         <span class="pill"><span data-icon="zap" data-size="14"></span>Fast rounds</span>
         <span class="pill"><span data-icon="bot" data-size="14"></span>Smart bots</span>
@@ -52,6 +53,23 @@
         <label for="modeName">Your name</label>
         <input id="modeName" maxlength="16" placeholder="What should we call you?" autocomplete="off">
         <button id="diceName" class="ghost icon-btn" title="Random name" data-icon="dice"></button>
+      </div>
+
+      <div class="variant-picker" id="variantPicker">
+        <div class="variant-label">Choose your UNO version</div>
+        <div class="variant-grid" id="variantGrid">
+          <button type="button" class="variant-card on" data-variant="classic"><span class="vc-name">Classic</span><span class="vc-sub">The original</span></button>
+          <button type="button" class="variant-card" data-variant="flip"><span class="vc-name">Flip!</span><span class="vc-sub">Dark side deck</span></button>
+          <button type="button" class="variant-card" data-variant="nomercy"><span class="vc-name">No Mercy</span><span class="vc-sub">168 brutal cards</span></button>
+          <button type="button" class="variant-card" data-variant="allwild"><span class="vc-name">All Wild!</span><span class="vc-sub">Every card is wild!</span></button>
+          <button type="button" class="variant-card" data-variant="flex"><span class="vc-name">Flex!</span><span class="vc-sub">Flex your cards!</span></button>
+          <button type="button" class="variant-card" data-variant="teams"><span class="vc-name">Teams</span><span class="vc-sub">Partners play together</span></button>
+          <button type="button" class="variant-card" data-variant="dos"><span class="vc-name">DOS</span><span class="vc-sub">Add-up matches · centre row</span></button><button type="button" class="variant-card" data-variant="dos2"><span class="vc-name">DOS Second Edition</span><span class="vc-sub">Two piles · plays like UNO</span></button>
+          <button type="button" class="variant-card" data-variant="attack"><span class="vc-name">Attack</span><span class="vc-sub">Hit the launcher!</span></button>
+          <button type="button" class="variant-card" data-variant="spin"><span class="vc-name">Spin</span><span class="vc-sub">Next player spins!</span></button><button type="button" class="variant-card" data-variant="spin2"><span class="vc-name">Spin 2025</span><span class="vc-sub">You spin · 2x turns</span></button>
+        </div>
+        <p class="variant-desc" id="variantDesc">Classic UNO — match colour and number, shout UNO!</p>
+        <button type="button" id="btnHomeRules" class="ghost rules-btn"><span data-icon="book" data-size="15"></span>&nbsp;Read the official <b id="rulesVariantName">Classic</b> rules</button>
       </div>
 
       <div class="mode-cards">
@@ -97,6 +115,7 @@
           <span id="seatCount" class="badge">1/6</span>
         </div>
         <div id="setupInfo" class="setup-line"></div>
+        <button id="btnLobbyRules" class="ghost small rules-btn" type="button"><span data-icon="book" data-size="14"></span>&nbsp;Official rules</button>
         <div id="playerList" class="player-list"></div>
         <div id="lobbyControls"></div>
       </div>
@@ -105,17 +124,16 @@
 
   <!-- ============ GAME ============ -->
   <section id="gameView" class="hidden view">
-    <div id="turnBanner"></div>
-    <div id="gameOverBar" class="hidden"></div>
-    <div id="playerStrip"></div>
-
     <div id="gameLayout">
       <div id="boardCol">
         <div id="table">
           <div id="discardZone">
             <div class="zone-label">Discard</div>
-            <div id="discardCard" class="ucard top-card"></div>
+            <div id="discardCard" class="ucard top-card"></div><div id="discardCard2" class="ucard top-card hidden"></div><div id="centerRowEl" class="dos-row hidden"></div>
             <div id="colorRing"></div>
+            <div id="sideBadge" class="side-badge light hidden">LIGHT SIDE</div>
+            <div id="spinWheel" class="spin-wheel hidden"><div class="spin-wheel-disc"></div><div id="spinWheelLabel" class="spin-wheel-label"></div></div>
+            <div id="revealStrip" class="reveal-strip hidden"></div>
           </div>
           <div class="table-mid">
             <div class="zone-label">Draw pile</div>
@@ -128,15 +146,31 @@
           <div id="hand"></div>
         </div>
               </div>
+    </div>
+    <div id="turnBanner"></div>
+    <div id="gameOverBar" class="hidden"></div>
+    <div id="challengeBar" class="challenge-bar hidden">
+      <span id="challengeText" class="challenge-text"></span>
+      <span class="challenge-btns">
+        <button id="btnAcceptDraw" class="primary small" type="button">Draw 4 cards</button>
+        <button id="btnChallengeWd4" class="danger-btn small" type="button">Challenge!</button>
+      </span>
+    </div>
+    <div id="unoCallBar" class="uno-call-bar hidden">
+      <span id="unoCallText"></span>
+      <button id="btnCallUno" class="primary small hidden" type="button">CALL UNO!</button>
+      <button id="btnCatchUno" class="danger-btn small hidden" type="button">CATCH!</button>
+    </div>
+    <div id="spinBar" class="spin-bar hidden"></div>
+    <div id="playerStrip"></div>
       <aside id="sidePanel">
         <div class="panel-tabs">
+          <button data-tab="moves" class="on"><span data-icon="zap" data-size="15"></span></button>
           <button data-tab="players"><span data-icon="users" data-size="15"></span></button>
-          <button data-tab="moves"><span data-icon="zap" data-size="15"></span></button>
-          <button data-tab="chat" class="on"><span data-icon="chat" data-size="15"></span></button>
+          <button data-tab="chat"><span data-icon="chat" data-size="15"></span></button>
         </div>
         <div id="panelBody" class="panel-body"></div>
       </aside>
-    </div>
 
     <div id="winnerOverlay" class="hidden">
       <div class="win-card">
@@ -244,14 +278,34 @@
     </div>
   </div>
 </div>
+<div id="flexModal" class="modal hidden">
+  <div class="modal-card flex-card">
+    <button type="button" class="x-btn abs" id="closeFlexModal" title="Close" aria-label="Close flex chooser" data-icon="close" data-size="16"></button>
+    <h2 id="flexCardName">Flex card</h2>
+    <p class="flex-note">Your Power Card is green — choose a side. Using the flex side flips it to red!</p>
+    <button type="button" id="flexRegularBtn" class="flex-choice-btn"><b>Regular side</b><span id="flexRegularDesc"></span></button>
+    <button type="button" id="flexBtn" class="flex-choice-btn flexed"><b><span data-icon="zap" data-size="15"></span> Flex side</b><span id="flexSideDesc"></span></button>
+  </div>
+</div>
+
+<!-- ============ OFFICIAL RULES POPUP ============ -->
+<div id="rulesModal" class="modal hidden">
+  <div class="modal-card rules-card">
+    <button id="rulesClose" class="x-btn abs" title="Close" data-icon="close" data-size="16"></button>
+    <div class="modal-logo"><span data-icon="book" data-size="16"></span>&nbsp;OFFICIAL RULES</div>
+    <h2 id="rulesTitle">UNO Classic</h2>
+    <div id="rulesBody" class="rules-body"></div>
+  </div>
+</div>
 
 <div id="connBanner" class="hidden">Connection lost — reconnecting…</div>
 <div id="toasts"></div>
 
 <script src="/shared/vendor/qrcode.js"></script>
 <script src="/shared/pwa.js"></script>
-<script src="/shared/icons.js?v=2"></script>
+<script src="/shared/icons.js?v=3"></script>
 <script src="/shared/sound.js?v=8"></script>
-<script src="/shared/seat-tools.js?v=1"></script><script src="/uno/app.js?v=13"></script>
+<script src="/shared/seat-tools.js?v=1"></script><script src="/shared/voice-lang.js?v=3"></script>
+<script src="/uno/app.js?v=26"></script>
 <script src="/shared/game-call.js?v=2"></script><script src="/shared/responsive-header.js?v=4"></script></body>
 </html>

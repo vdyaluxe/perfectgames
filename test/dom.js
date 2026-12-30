@@ -70,6 +70,11 @@ window.speechSynthesis = {
 const strip = s => s.replace(/^['"]use strict['"];\s*/, '');
 window.eval(strip(fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'sound.js'), 'utf8')) + '\nwindow.Snd = Snd;');
 window.eval(strip(fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'icons.js'), 'utf8')) + '\nwindow.iconSVG = iconSVG; window.mountIcons = mountIcons;');
+window.eval(strip(fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'voice-lang.js'), 'utf8')));
+ok(window.PGVoice.get() === 'en', 'voice announcements default to English');
+ok(!!document.querySelector('.pg-lang-bar'), 'voice language bar is mounted at the bottom of the page');
+window.PGVoice.set('gu');
+ok(document.querySelector('.pg-lang-btn[data-lang="gu"]').classList.contains('on'), 'Gujarati option can be selected in the bottom bar');
 const appSrc = strip(fs.readFileSync(path.join(__dirname, '..', 'public', 'sequence', 'app.js'), 'utf8'));
 window.eval(appSrc);
 
@@ -243,9 +248,11 @@ ok(document.querySelectorAll('#hand .card').length === 4, 'hand shows 4 cards');
 ok(document.querySelector('#hand .card.dead-card'), 'dead card is marked');
 ok(document.querySelector('#turnBanner').classList.contains('your'), 'turn banner shows your turn');
 ok(!!(document.querySelector('#handArea').compareDocumentPosition(document.querySelector('#turnBanner')) & window.Node.DOCUMENT_POSITION_FOLLOWING), 'turn banner is positioned below the hand');
-ok(window.spokenMessages.at(-1) === "It's Tester's turn.", 'voice announces the active player on game start');
+ok(window.spokenMessages.at(-1) === "Tester નો વારો છે.", 'voice announces the active player in Gujarati when selected');
 ok(window.spokenUtterances.at(-1).lang === 'gu-IN', 'turn announcement requests Gujarati');
 ok(window.spokenUtterances.at(-1).voice.name.includes('Janki'), 'available feminine Gujarati voice is preferred');
+window.PGVoice.set('en');
+ok(window.PGVoice.get() === 'en' && document.querySelector('.pg-lang-btn[data-lang="en"]').classList.contains('on'), 'voice announcements can switch back to English');
 ok(document.querySelector('#btnVoice').getAttribute('aria-pressed') === 'true', 'voice announcements are enabled by default');
 
 // 2b. jack cards have the new redesigned UI
@@ -418,6 +425,7 @@ const stH2 = Object.assign({}, stH, { moveNo: 9, turn: 's2', localHands: stH.loc
 MockWS.emit(stH2);
 ok(document.querySelector('#turnBanner').textContent.includes('Bob'), 'hotseat banner shows Bob\'s turn');
 ok(window.spokenMessages.at(-1) === 'Pass the device to Bob.', 'hotseat voice prompts the next player to take the device');
+const passVoice = window.spokenUtterances.at(-1).voice;
 ok(!document.querySelector('#passOverlay').classList.contains('hidden'), 'pass-the-device overlay shown');
 ok(document.querySelector('#passName').textContent === 'Bob', 'overlay names the next player');
 ok(!!document.querySelector('#passOk'), 'overlay has an OK button');
@@ -440,7 +448,7 @@ ok(document.querySelector('#btnVoice').getAttribute('aria-pressed') === 'false',
 document.querySelector('#btnVoice').click(); // re-enable voice after mute test
 MockWS.emit({ t: 'chat', chat: [{ name: 'Nova', text: 'gl hf', at: Date.now() }] });
 ok(window.spokenMessages.at(-1) === 'Nova says: gl hf', 'new chat messages are spoken aloud with the sender name');
-ok(window.spokenUtterances.at(-1).voice === window.spokenUtterances[0].voice, 'turn and chat announcements use the same selected voice');
+ok(window.spokenUtterances.at(-1).voice === passVoice, 'turn and chat announcements use the same selected voice');
 // switch to chat tab
 const tabs = [...document.querySelectorAll('.panel-tabs button')];
 tabs.find(b => b.dataset.tab === 'chat').click();

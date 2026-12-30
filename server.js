@@ -181,7 +181,7 @@ function createRoom(type, options = {}, forcedCode = null) {
   const room = {
     code,
     type: ['sequence', 'ludo', 'uno', 'ttt', 'monopolydeal', 'openmic', 'phase10', 'skipbo', 'codenames'].includes(type) ? type : 'sequence',
-    options: { stockSize: Number(options?.stockSize) === 10 ? 10 : undefined, pointsMode: !!options?.pointsMode, variant: options?.variant === 'duet' ? 'duet' : 'classic', soloRole: ['spymaster', 'operative', 'cluegiver'].includes(options?.soloRole) ? options.soloRole : 'operative', botDifficulty: ['easy', 'normal', 'expert'].includes(options?.botDifficulty) ? options.botDifficulty : 'normal', ...wordOptions },
+    options: { stockSize: Number(options?.stockSize) === 10 ? 10 : undefined, pointsMode: !!options?.pointsMode, variant: type === 'uno' ? (options?.variant === 'flip' ? 'flip' : options?.variant === 'nomercy' ? 'nomercy' : options?.variant === 'allwild' ? 'allwild' : options?.variant === 'flex' ? 'flex' : options?.variant === 'teams' ? 'teams' : options?.variant === 'dos' ? 'dos' : options?.variant === 'dos2' ? 'dos2' : options?.variant === 'attack' ? 'attack' : options?.variant === 'spin' ? 'spin' : options?.variant === 'spin2' ? 'spin2' : 'classic') : (options?.variant === 'duet' ? 'duet' : 'classic'), soloRole: ['spymaster', 'operative', 'cluegiver'].includes(options?.soloRole) ? options.soloRole : 'operative', botDifficulty: ['easy', 'normal', 'expert'].includes(options?.botDifficulty) ? options.botDifficulty : 'normal', ...wordOptions },
     seats: [],          // {id, name, isBot, skill, token, ws|null, disconnected, autoPilot, team}
     hostId: null,
     game: null,         // engine state
@@ -192,6 +192,7 @@ function createRoom(type, options = {}, forcedCode = null) {
     local: false,       // hotseat: all seats share this one device
     linkedGameCode: null, // set only on an Open Mic room created for a game room
     teamColors: { red: null, blue: null }, // codenames custom team colors (null = default)
+    matchScores: null, // UNO cumulative match scores across rounds (by seat id)
     sequenceTeamColors: [null, null, null, null, null, null], // sequence custom chip colors by team/player index (null = default)
     sequenceChipSize: null, // sequence board-wide chip size (percent of card width; null = default 72)
     createdAt: Date.now(),
@@ -384,15 +385,44 @@ function ludoPub(room) {
 
 function unoPub(room) {
   const g = room.game;
-  if (!g) return { board: null, turn: null, winner: null, lastAction: null, log: [] };
+  if (!g) return { board: null, turn: null, winner: null, lastAction: null, log: [], variant: (room.options && room.options.variant) || 'classic', side: 'light', challenge: null, awaitingColor: null, unoPending: null, stack: null, swap: null, target: null, power: null, setupPass: null, exchange: null, tagPass: null, teamPlay: null, roulette: null, dosRow: null, dosDump: null, dosTurn: null, piles: null, pileColors: null, dos2Turn: null, attack: null, spin: null, knockouts: 0, scores: null, roundPoints: null, matchWinner: null };
+  const topCard = g.discard[g.discard.length - 1] || null;
+  const topFace = topCard ? uno.faceOf(g, topCard) : null;
+  const fc = c => { const f = uno.faceOf(g, c); return { uid: c.uid, color: f.color, value: f.value, flexColor: f.flexColor || null, flex: !!f.flex, flipIcon: !!f.flipIcon, passSymbol: !!f.passSymbol, spin: !!c.spin, star: !!c.star }; };
   return {
-    discardTop: g.discard[g.discard.length - 1] || null,
+    variant: g.variant,
+    side: g.side,
+    challenge: g.pendingChallenge ? { by: g.pendingChallenge.by, target: g.pendingChallenge.target, colorBefore: g.pendingChallenge.colorBefore, kind: g.pendingChallenge.kind, chosenColor: g.pendingChallenge.chosenColor } : null,
+    awaitingColor: g.awaitingColor || null,
+    stack: g.stackPending ? { amount: g.stackPending.amount, lastValue: g.stackPending.lastValue, target: g.stackPending.target } : null,
+    swap: g.pendingSwap ? { by: g.pendingSwap.by } : null,
+    target: g.pendingTarget ? { by: g.pendingTarget.by, kind: g.pendingTarget.kind } : null,
+    power: g.power ? Object.assign({}, g.power) : null,
+    setupPass: g.setupPass ? { remaining: g.setupPass.needed.slice() } : null,
+    exchange: g.pendingExchange ? { a: g.pendingExchange.a, b: g.pendingExchange.b, turn: g.pendingExchange.turn } : null,
+    tagPass: g.pendingTag ? { from: g.pendingTag.from, to: g.pendingTag.to, left: g.pendingTag.left, count: g.pendingTag.count } : null,
+    teamPlay: g.pendingTeamPlay ? { by: g.pendingTeamPlay.by, partner: g.pendingTeamPlay.partner } : null,
+    dosRow: g.variant === 'dos' ? g.centerRow.map(slot => ({ card: fc(slot.card), played: slot.played.map(fc), matched: !!slot.matched })) : null,
+    dosDump: g.dosDump ? { seat: g.dosDump.seat, left: g.dosDump.left, forced: !!g.dosDump.forced } : null,
+    dosTurn: g.variant === 'dos' && g.dosTurn ? { matchedAny: !!g.dosTurn.matchedAny, hasDrawn: !!g.dosTurn.hasDrawn, canDraw: !g.dosTurn.matchedAny && !g.dosTurn.hasDrawn } : null,
+    piles: g.variant === 'dos2' && g.piles ? [0, 1].map(i => { const tc = g.piles[i][g.piles[i].length - 1]; return tc ? fc(tc) : null; }) : null,
+    pileColors: g.variant === 'dos2' ? [g.pileTopColor[0] || null, g.pileTopColor[1] || null] : null,
+    dos2Turn: g.variant === 'dos2' && g.dos2Turn ? { plays: g.dos2Turn.plays, hasDrawn: !!g.dos2Turn.hasDrawn, canDraw: g.dos2Turn.plays === 0 && !g.dos2Turn.hasDrawn && !(g.dos2Must && g.dos2Must.seat === g.seats[g.turnIdx].id), must: g.dos2Must ? { seat: g.dos2Must.seat, stack: g.dos2Must.stack } : null } : null,
+    roulette: g.pendingRoulette ? { by: g.pendingRoulette.by, target: g.pendingRoulette.target } : null,
+    attack: g.variant === 'attack' ? (g.pendingHit ? { phase: 'hit', presses: g.pendingHit.presses, pressesLeft: g.pendingHit.pressesLeft, target: g.pendingHit.target, targetName: (g.seats.find(x => x.id === g.pendingHit.target) || {}).name, deflected: !!g.pendingHit.deflected, wata: !!g.pendingHit.wata, starter: !!g.pendingHit.starter, firstBy: g.pendingHit.firstBy, lastLaunched: g.pendingHit.lastLaunched || 0 } : g.pendingAttack ? { phase: 'pick', presses: g.pendingAttack.presses, byId: g.pendingAttack.byId, starter: !!g.pendingAttack.starter } : { phase: 'idle' }) : null,
+    spin: (g.variant === 'spin' || g.variant === 'spin2') ? { segment: g.spinSegment ? g.spinSegment.type : null, segmentColor: g.spinSegment ? (g.spinSegment.color || null) : null, byId: g.spinSegment ? g.spinSegment.byId : null, rollId: g.spinRollId, choiceType: g.pendingSpinChoice ? g.pendingSpinChoice.type : null, choiceSeat: g.pendingSpinChoice ? g.pendingSpinChoice.seatId : null, tour: g.pendingTour ? { current: g.pendingTour.current, mustSwap: !!g.pendingTour.mustSwap, seenCount: g.pendingTour.seen.length, total: g.seats.length, seen: g.pendingTour.seen.slice() } : null, shout: g.pendingShout ? { label: g.pendingShout.label, byId: g.pendingShout.byId } : null, reveal: (g.spinReveal && g.hands[g.spinReveal.seatId]) ? { seatId: g.spinReveal.seatId, cards: g.hands[g.spinReveal.seatId].filter(c => g.spinReveal.uids.includes(c.uid)).map(fc) } : null, x2: !!g.spin2x, plays: g.spinPlays || 0 } : null,
+    knockouts: g.knockouts || 0,
+    unoPending: g.unoPending ? g.unoPending.seat : null,
+    scores: g.scores,
+    roundPoints: g.roundPoints,
+    matchWinner: g.matchWinner,
+    discardTop: topCard ? { uid: topCard.uid, color: topFace.color, value: topFace.value, flexColor: topFace.flexColor || null, flex: !!topFace.flex, flipIcon: !!topFace.flipIcon, passSymbol: !!topFace.passSymbol, spin: !!topCard.spin, star: !!topCard.star } : null,
     currentColor: g.currentColor,
     currentValue: g.currentValue,
     direction: g.dir,
     deckCount: g.deck.length,
     drawnUid: g.drawnUid,
-    unoSeats: g.seats.map(x => ({ id: x.id, name: x.name, isBot: x.isBot, skill: x.skill, handCount: g.hands[x.id].length })),
+    unoSeats: g.seats.map(x => ({ id: x.id, name: x.name, isBot: x.isBot, skill: x.skill, handCount: g.hands[x.id].length, out: !!(g.eliminated && g.eliminated[x.id]) })),
     turn: g.seats[g.turnIdx].id,
     winner: g.winner,
     lastAction: g.lastAction,
@@ -494,11 +524,11 @@ function viewerState(room, viewerSeatId) {
       if (room.local) {
         st.localHands = {};
         for (const x of room.game.seats) {
-          st.localHands[x.id] = room.game.hands[x.id].map(c => ({ uid: c.uid, color: c.color, value: c.value }));
+          st.localHands[x.id] = room.game.hands[x.id].map(c => { const f = uno.faceOf(room.game, c); return { uid: c.uid, color: f.color, value: f.value, flexColor: f.flexColor || null, flex: !!f.flex, flipIcon: !!f.flipIcon, passSymbol: !!f.passSymbol, spin: !!c.spin, star: !!c.star }; });
         }
         st.yourTurn = room.game.phase === 'playing';
       } else {
-        st.hand = room.game.hands[viewerSeatId].map(c => ({ uid: c.uid, color: c.color, value: c.value }));
+        st.hand = room.game.hands[viewerSeatId].map(c => { const f = uno.faceOf(room.game, c); return { uid: c.uid, color: f.color, value: f.value, flexColor: f.flexColor || null, flex: !!f.flex, flipIcon: !!f.flipIcon, passSymbol: !!f.passSymbol, spin: !!c.spin, star: !!c.star }; });
         st.yourTurn = room.game.phase === 'playing' && st.turn === viewerSeatId;
       }
     }
@@ -550,6 +580,12 @@ function sendErr(ws, msg) {
 
 /* ---------------- bot scheduling ---------------- */
 
+function spinShoutSeat(g) {
+  const cands = g.seats.filter(x => x.id !== g.pendingShout.byId && g.hands[x.id].length > 0);
+  const human = cands.find(x => !x.isBot);
+  return (human || cands[0] || g.seats[0]).id;
+}
+
 function currentSeat(room) {
   if (!room.game) return null;
   if (room.type === 'codenames') return room.game.phase === 'over' ? null : room.game.seats.find(s => s.id === codenames.currentActor(room.game)) || null;
@@ -560,7 +596,27 @@ function currentSeat(room) {
     return g.seats.find(x => x.id === id);
   }
   if (room.type === 'ludo') return room.game.seats[room.game.turnIdx];
-  if (room.type === 'uno' || room.type === 'skipbo') return room.game.seats[room.game.turnIdx];
+  if (room.type === 'uno' || room.type === 'skipbo') {
+    const g = room.game;
+    const id = g.setupPass ? g.setupPass.needed[0]
+      : g.pendingTag ? g.pendingTag.from
+      : g.pendingExchange ? g.pendingExchange.turn
+      : g.pendingHit ? g.pendingHit.target
+      : g.pendingAttack ? g.pendingAttack.byId
+      : g.pendingTour ? g.pendingTour.current
+      : g.pendingSpinChoice ? g.pendingSpinChoice.seatId
+      : g.pendingShout ? spinShoutSeat(g)
+      : g.dosDump ? g.dosDump.seat
+      : g.pendingChallenge ? g.pendingChallenge.target
+      : g.awaitingColor ? g.awaitingColor
+      : g.stackPending ? g.stackPending.target
+      : g.pendingRoulette ? g.pendingRoulette.target
+      : g.pendingSwap ? g.pendingSwap.by
+      : g.pendingTarget ? g.pendingTarget.by
+      : (g.unoPending && g.seats.some(x => x.id === g.unoPending.seat && x.isBot)) ? g.unoPending.seat
+      : g.seats[g.turnIdx].id;
+    return g.seats.find(x => x.id === id);
+  }
   if (room.type === 'ttt' || room.type === 'phase10') return room.game.seats[room.game.turnIdx];
   const id = seq.turnOf(room.game);
   return room.game.seats.find(x => x.id === id);
@@ -704,6 +760,12 @@ function scheduleBot(room) {
     if (g.phase === 'clue') delay = 2300 + Math.random() * 1600;
     else if (g.phase === 'guess' || g.phase === 'sudden') delay = 1700 + Math.random() * 1300 + Math.min(g.guessesMade || 0, 3) * 250;
   }
+  if (room.type === 'uno') {
+    // UNO bots take a long, human-like pause to "think" before every
+    // action — draw-then-play chains and multi-card turns pace out
+    // one move at a time.
+    delay = 1800 + Math.random() * 1700;
+  }
   room.botTimer = setTimeout(() => {
     room.botTimer = null;
     if (!isBotTurn(room)) return;
@@ -725,12 +787,24 @@ function endBotChain(room) {
 /* ---------------- game lifecycle ---------------- */
 
 function startGame(room) {
+  if (room.game && room.game.scores) room.matchScores = { ...room.game.scores }; // UNO: carry match scores into the next round
   if (room.phase10Timer) { clearTimeout(room.phase10Timer); room.phase10Timer = null; }
   const seats = room.seats.map(s => ({ id: s.id, name: s.name, isBot: s.isBot, skill: s.skill, team: s.team, codenamesTeam: s.codenamesTeam, codenamesRole: s.codenamesRole, codenamesSide: s.codenamesSide }));
+  if (room.type === 'uno' && room.options && room.options.variant === 'teams') {
+    // Teams needs pairs: pad with bots to an even count of at least 4
+    const botNames = ['Bot Vega', 'Bot Mira', 'Bot Otto', 'Bot Ivy', 'Bot Koda', 'Bot Nils', 'Bot Rue', 'Bot Sol'];
+    let bi = 0;
+    while (seats.length < 4 || seats.length % 2 === 1) {
+      let id = 'teampad' + bi;
+      while (seats.some(x => x.id === id)) id += 'x';
+      seats.push({ id, name: botNames[bi % botNames.length], isBot: true, skill: (room.options && room.options.botDifficulty) || 'pro' });
+      bi++;
+    }
+  }
   room.game = room.type === 'phase10' ? phase10.createGame({ seats })
     : room.type === 'monopolydeal' ? monopolyDeal.createGame({ seats })
     : room.type === 'ludo' ? ludo.createGame({ seats })
-    : room.type === 'uno' ? uno.createGame({ seats })
+    : room.type === 'uno' ? uno.createGame({ seats, variant: room.options && room.options.variant, scores: room.matchScores || undefined })
     : room.type === 'ttt' ? ttt.createGame({ seats })
     : room.type === 'skipbo' ? skipbo.createGame({ seats, ...(room.options || {}) })
     : room.type === 'codenames' ? codenames.createGame({ seats, ...(room.options || {}), teamColors: room.teamColors || { red: null, blue: null } })
@@ -1124,16 +1198,45 @@ wss.on('connection', (ws) => {
       // ---- uno actions ----
       case 'playCard':
       case 'draw':
-      case 'pass': {
+      case 'pass':
+      case 'challenge':
+      case 'accept':
+      case 'chooseColor':
+      case 'swap7':
+      case 'takeStack':
+      case 'rouletteColor':
+      case 'callUno':
+      case 'catchUno':
+      case 'passCard':
+      case 'attackPress':
+      case 'attackDraw':
+      case 'attackPick':
+      case 'spinChoice':
+      case 'shout':
+      case 'dosMatch': {
         if (!room || !mySeat || !room.game || room.type !== 'uno') return;
         let seatId = mySeat.id;
         if (room.local && msg.as) {
           const asSeat = seatOf(room, String(msg.as));
-          if (asSeat && room.game.seats[room.game.turnIdx].id === asSeat.id) seatId = asSeat.id;
+          if (asSeat && (room.game.seats[room.game.turnIdx].id === asSeat.id || (room.game.pendingChallenge && room.game.pendingChallenge.target === asSeat.id) || (room.game.awaitingColor && room.game.awaitingColor === asSeat.id) || (room.game.stackPending && room.game.stackPending.target === asSeat.id) || (room.game.pendingRoulette && room.game.pendingRoulette.target === asSeat.id) || (room.game.pendingSwap && room.game.pendingSwap.by === asSeat.id) || (room.game.pendingTarget && room.game.pendingTarget.by === asSeat.id) || (room.game.setupPass && room.game.setupPass.needed.includes(asSeat.id)) || (room.game.pendingTag && room.game.pendingTag.from === asSeat.id) || (room.game.pendingExchange && room.game.pendingExchange.turn === asSeat.id) || (room.game.dosDump && room.game.dosDump.seat === asSeat.id) || (room.game.unoPending && room.game.unoPending.seat === asSeat.id) || (room.game.pendingHit && room.game.pendingHit.target === asSeat.id) || (room.game.pendingAttack && room.game.pendingAttack.byId === asSeat.id) || (room.game.pendingTour && room.game.pendingTour.current === asSeat.id) || (room.game.pendingSpinChoice && room.game.pendingSpinChoice.seatId === asSeat.id) || (room.game.pendingShout && asSeat.id !== room.game.pendingShout.byId && room.game.hands[asSeat.id].length > 0))) seatId = asSeat.id;
         }
         const action = msg.t === 'playCard'
           ? { t: 'playCard', uid: msg.uid, color: msg.color || null }
-          : { t: msg.t };
+          : msg.t === 'chooseColor'
+            ? { t: 'chooseColor', color: msg.color || null }
+            : msg.t === 'swap7'
+              ? { t: 'swap7', target: msg.target }
+              : msg.t === 'rouletteColor'
+                ? { t: 'rouletteColor', color: msg.color || null }
+                : msg.t === 'dosMatch'
+                  ? { t: 'dosMatch', uids: msg.uids, slot: msg.slot, pile: msg.pile, color: msg.color || null }
+                  : msg.t === 'passCard'
+                    ? { t: 'passCard', uid: msg.uid }
+                    : msg.t === 'attackPick'
+                      ? { t: 'attackPick', target: msg.target }
+                      : msg.t === 'spinChoice'
+                        ? { t: 'spinChoice', uid: msg.uid, color: msg.color || null, number: msg.number, target: msg.target, keep: !!msg.keep }
+                        : { t: msg.t };
         const r = uno.apply(room.game, seatId, action);
         if (!r.ok) { sendErr(ws, r.error); return; }
         room.lastActive = Date.now();

@@ -591,7 +591,7 @@ function onSequenceMilestone(team) {
     setTimeout(() => el.remove(), 4600);
   }
   // 2. voice announcement — respects the same toggle as turn/chat speech
-  speakText(`${label} — first sequence!`, true);
+  speakText(`${label} — first sequence!`, true, `${label} — પહેલો સિક્વન્સ!`);
   // 3. a short-lived banner over the board
   let banner = document.getElementById('seqMilestone');
   if (!banner) {
@@ -634,9 +634,9 @@ function renderHeader() {
   voiceButton.innerHTML = iconSVG(S.voiceOn ? 'voice' : 'voiceOff', 20);
   voiceButton.disabled = !supported;
   voiceButton.title = supported
-    ? (S.voiceOn ? 'Turn Gujarati female voice for turns and chat off' : 'Turn Gujarati female voice for turns and chat on')
+    ? (S.voiceOn ? 'Turn voice announcements off' : 'Turn voice announcements on')
     : 'Voice announcements are not supported in this browser';
-  voiceButton.setAttribute('aria-label', 'Toggle Gujarati female voice for turn and chat announcements');
+  voiceButton.setAttribute('aria-label', 'Toggle voice announcements');
   voiceButton.setAttribute('aria-pressed', String(S.voiceOn && supported));
 }
 
@@ -650,8 +650,23 @@ function chooseGujaratiFemaleVoice(voices) {
     voices.find(feminineHint) || gujarati.find(v => !explicitlyMale(v)) || null;
 }
 
-function speakText(message, replaceQueue) {
+function chooseVoiceForLang(voices) {
+  if (window.PGVoice && !PGVoice.isGu()) {
+    const feminineHint = v => /female|feminine|woman|aditi|ananya|anjali|heera|neerja|priya|raveena|shreya/i.test(v.name || '');
+    return voices.find(v => /^en[-_]in\b/i.test(v.lang || '') && feminineHint(v))
+      || voices.find(v => /^en[-_]/i.test(v.lang || '') && feminineHint(v))
+      || voices.find(v => /^en[-_]in\b/i.test(v.lang || ''))
+      || voices.find(v => /^en[-_]/i.test(v.lang || ''))
+      || null;
+  }
+  return chooseGujaratiFemaleVoice(voices);
+}
+
+function speakText(message, replaceQueue, guMessage) {
   if (!S.voiceOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  message = window.PGVoice ? PGVoice.pick(message, guMessage) : message;
+  const langNow = window.PGVoice ? PGVoice.get() : 'en';
+  if (S.speechVoiceLang !== langNow) { S.speechVoice = null; S.speechVoiceLang = langNow; }
   try {
     const speech = window.speechSynthesis;
     if (replaceQueue) {
@@ -675,7 +690,7 @@ function speakText(message, replaceQueue) {
         if (!voices.length) return;
         settled = true;
         cleanup();
-        S.speechVoice = chooseGujaratiFemaleVoice(voices);
+        S.speechVoice = chooseVoiceForLang(voices);
         speakText(message, false);
       };
       const onVoices = () => speakWhenReady();
@@ -688,9 +703,9 @@ function speakText(message, replaceQueue) {
       }, 700);
       return;
     }
-    if (!S.speechVoice) S.speechVoice = chooseGujaratiFemaleVoice(voices);
+    if (!S.speechVoice) S.speechVoice = chooseVoiceForLang(voices);
     const utterance = new window.SpeechSynthesisUtterance(message);
-    utterance.lang = 'gu-IN';
+    utterance.lang = (window.PGVoice && PGVoice.isGu()) ? 'gu-IN' : 'en-IN';
     if (S.speechVoice) utterance.voice = S.speechVoice;
     utterance.rate = 0.96;
     utterance.pitch = 1.12;
@@ -704,13 +719,13 @@ function announceTurn(st) {
   const seat = st.seats.find(s => s.id === st.turn);
   if (!seat) return;
   const name = seat.name.replace(/\s*\(bot\)\s*$/i, '').trim() || 'Player';
-  speakText(st.isLocal ? `Pass the device to ${name}.` : `It's ${name}'s turn.`, true);
+  speakText(st.isLocal ? `Pass the device to ${name}.` : `It's ${name}'s turn.`, true, st.isLocal ? `ડિવાઇસ ${name} ને આપો.` : `${name} નો વારો છે.`);
 }
 
 function announceChat(message) {
   const name = String(message.name || 'Player').replace(/\s*\(bot\)\s*$/i, '').trim() || 'Player';
   const text = String(message.text || '').trim();
-  if (text) speakText(`${name} says: ${text}`, false);
+  if (text) speakText(`${name} says: ${text}`, false, `${name} કહે છે: ${text}`);
 }
 
 function showPass(name) {

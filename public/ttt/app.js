@@ -180,7 +180,7 @@ function renderHeader() {
   $('#btnVoice').setAttribute('aria-pressed', String(S.voiceOn));
   $('#btnVoice').title = S.voiceOn ? 'Voice announcements on' : 'Voice announcements off';
 }
-function speakTurn(name) { if(!S.voiceOn||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return; window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${name}'s turn`); u.rate=.96; window.speechSynthesis.speak(u); }
+function speakTurn(name) { if(!S.voiceOn||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return; window.speechSynthesis.cancel(); if(window.PGVoice){window.PGVoice.speak(`${name}'s turn`,`${name} નો વારો`);return;} const u=new SpeechSynthesisUtterance(`${name}'s turn`); u.rate=.96; window.speechSynthesis.speak(u); }
 
 function mySeat() { return S.st.seats.find(s => s.id === S.st.you); }
 function isMyTurn() {
