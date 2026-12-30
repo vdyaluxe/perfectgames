@@ -86,7 +86,6 @@ function handleState(state) {
     announceTurn(state);
     if (state.yourTurn || state.isLocal) playEffect('turn');
   }
-  if (previous && previous.phase !== 'over' && state.phase === 'over' && state.winner != null) playEffect('win');
 }
 function handleChatUpdate(chat) {
   if (!S.st) return;
@@ -211,8 +210,19 @@ function renderLobby() {
   if (!state) return;
   $('#roomCode').textContent = state.code;
   $('#count').textContent = `${state.seats.length}/6`;
-  $('#shareLink').innerHTML = state.isLocal ? 'Same-device table · pass the screen between turns.' : `Invite link: <b>${esc(location.origin + '/phase10?r=' + state.code)}</b>`;
-  $('#players').innerHTML = state.seats.map((seat, index) => `<div class="player-row"><span>${['✦','◈','●','◆','✧','⬟'][index]} &nbsp;${esc(seat.name)} ${seat.isBot ? '<span class="muted">· bot</span>' : ''}</span><span class="muted">${seat.id === state.hostId ? 'Host' : seat.connected === false ? 'Offline' : ''}</span></div>`).join('');
+  $('#shareLink').innerHTML = state.isLocal ? 'Same-device table · pass the screen between turns.' : `<span class="share-label">Invite link</span><b>${esc(location.origin + '/phase10?r=' + state.code)}</b>`;
+  $('#copyInvite')?.classList.toggle('hidden', !!state.isLocal);
+  const AV_COLORS = ['#f8c76a', '#73e0bd', '#7cc7ff', '#f78fb3', '#b79cff', '#ffd166'];
+  const initials = name => String(name || '?').replace(/\([^)]*\)/g, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  const seatRow = (seat, index) => {
+    const pill = seat.id === state.hostId ? '<span class="status-pill st-host">Host</span>' : seat.connected === false ? '<span class="status-pill st-off">Offline</span>' : seat.isBot ? '<span class="status-pill st-bot">Bot</span>' : '<span class="status-pill st-ready">Ready</span>';
+    const sub = seat.id === state.you && !state.isLocal ? 'You' : seat.isBot ? 'Bot player' : 'Player';
+    return `<div class="player-row"><span class="avatar" style="--av:${AV_COLORS[index % AV_COLORS.length]}">${esc(initials(seat.name))}</span><span class="player-meta"><b>${esc(seat.name)}</b><small>${sub}</small></span>${pill}</div>`;
+  };
+  const emptyRow = `<div class="player-row empty"><span class="avatar empty">+</span><span class="player-meta"><b>Open seat</b><small>Share the code to fill it</small></span></div>`;
+  $('#players').innerHTML = state.seats.map(seatRow).join('') + emptyRow.repeat(Math.max(0, 6 - state.seats.length));
+  const subEl = $('#playersSub'); if (subEl) subEl.textContent = state.seats.length < 2 ? 'Waiting for one more player…' : 'Table is ready — deal when you are!';
+  const hintEl = $('#startHint'); if (hintEl) hintEl.textContent = state.seats.length < 2 ? 'Add one more player to start the game.' : 'Everyone is here — tap Start game.';
   $('#addBot').classList.toggle('hidden', state.you !== state.hostId);
   $('#start').classList.toggle('hidden', state.you !== state.hostId);
   $('#start').disabled = state.seats.length < 2;
@@ -553,6 +563,7 @@ $('#rulesBtn').onclick = showRules;
 $('#chatForm').onsubmit = sendChat;
 document.querySelectorAll('[data-social-tab]').forEach(button=>button.onclick=()=>{S.socialTab=button.dataset.socialTab;renderSocialTabs()});
 $('#shareBtn').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + '/phase10?r=' + S.st.code); toast('Room link copied!'); } catch { toast('Room code: ' + S.st.code); } };
+$('#copyInvite')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.origin + '/phase10?r=' + S.st.code); toast('Invite link copied!'); } catch { toast('Room code: ' + S.st.code); } });
 $('#leave').onclick = () => { cancelVoiceRecording(); location.href = '/phase10'; };
 $('#soundToggle').onclick = () => { S.soundOn = !S.soundOn; if (typeof Snd !== 'undefined') Snd.setEnabled(S.soundOn); renderHeader(); if (S.soundOn) playEffect('turn'); };
 $('#voiceToggle').onclick = () => { S.voiceOn = !S.voiceOn; if (!S.voiceOn) { S.speechWaitId++; window.speechSynthesis?.cancel(); } renderHeader(); };

@@ -166,6 +166,7 @@ function sanitizeCodenamesWordOptions(options = {}) {
   return {
     wordPackMode,
     wordListPreset: ['full', 'balanced', 'nature', 'foodie', 'things', 'playful'].includes(options?.wordListPreset) ? options.wordListPreset : 'full',
+    builtinWordLevel: codenames.normalizeBuiltinWordLevel(options?.builtinWordLevel),
     wordCategories: codenames.validCategories(options?.wordCategories),
     autoCategories: !!options?.autoCategories,
     customWords: wordPackMode === 'manual' ? codenames.parseCustomWords(options?.customWords).slice(0, 500) : [],

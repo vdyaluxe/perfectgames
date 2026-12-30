@@ -933,6 +933,7 @@ input { font: inherit; color: var(--text); }
 .hcard.locked { opacity: 0.45; pointer-events: none; }
 
 /* wild color chooser */
+.color-card { position: relative; }
 .color-card h2 { margin-bottom: 18px; }
 .color-btns { display: flex; gap: 12px; justify-content: center; }
 .cbtn {

@@ -486,6 +486,7 @@ body{background:radial-gradient(ellipse at 50% 0,#234d70 0,#14283d 42%,#0b1421 1
 .ai-generate-btn svg{flex:none}
 .ai-generate-hint{margin-top:6px}
 
+.builtin-level-row{margin-top:10px}
 /* --- "My own words": AI difficulty picker --- */
 .ai-difficulty-row{margin-top:10px;margin-bottom:2px}
 

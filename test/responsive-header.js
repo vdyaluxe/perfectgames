@@ -48,4 +48,16 @@ assert.match(cssBeforeMobile, /\.pg-app-header \.pg-header-quick \{[^}]*margin-l
 assert.match(cssBeforeMobile, /\.header-tools\.pg-header-actions \{[^}]*margin-left:\s*0;/, 'plain actions container has no auto margin of its own, so voice is not stranded mid-header');
 assert.match(css, /:not\(:has\(> \.pg-header-quick\)\)/, 'headers without a quick-controls group (Open Mic) still push their actions to the right');
 assert.match(css.split('@media (max-width: 560px)')[1], /\.pg-app-header \.pg-header-quick \{ margin-left:\s*auto/, 'on narrow screens the quick group takes the right-edge auto margin (menu is a dropdown then)');
+// ---- Landscape phones (installed PWA rotation) ----
+const landscapeCss = fs.readFileSync(path.join(root, 'public/shared/landscape.css'), 'utf8');
+assert.match(landscapeCss, /@media \(orientation: landscape\) and \(max-height: 700px\)/, 'landscape layout only applies to short landscape viewports');
+assert.match(landscapeCss, /\.mode-hero \{[^}]*display: grid/, 'game home posters move beside the controls in landscape');
+assert.match(landscapeCss, /#gameLayout \{[^}]*grid-template-columns/, 'boards switch to a side-by-side layout in landscape');
+assert.match(landscapeCss, /\.games \{[^}]*repeat\(4/, 'hub game posters go four-across in landscape');
+for (const rel of ['public/index.html', 'public/codenames/index.html', 'public/phase10/index.html', 'public/sequence/index.html', 'public/uno/index.html', 'public/skipbo/index.html', 'public/ludo/index.html', 'public/monopolydeal/index.html', 'public/ttt/index.html', 'public/openmic/index.html']) {
+  assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('/shared/landscape.css?v=1'), `${rel} loads the landscape stylesheet`);
+}
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.webmanifest'), 'utf8'));
+assert.equal(manifest.orientation, 'any', 'installed app is allowed to rotate to landscape');
+assert.ok(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8').includes("'/shared/landscape.css'"), 'service worker precaches the landscape stylesheet for the installed app');
 console.log('Responsive game header behavior and compact mobile styling passed.');

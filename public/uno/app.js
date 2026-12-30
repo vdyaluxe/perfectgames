@@ -801,12 +801,16 @@ function wire() {
       if (e.target === document.querySelector(sel)) document.querySelector(sel).classList.add('hidden');
     });
   });
-  // color chooser REQUIRES a choice — backdrop tap keeps it open (no stuck state)
+  // color chooser: the x button (or a backdrop tap) closes it WITHOUT playing
+  // the Wild, so the player can re-check their hand — tap the Wild again to reopen.
+  const closeColorModal = () => {
+    S.pendingWild = null;
+    $('#colorModal').classList.add('hidden');
+    Snd.click();
+  };
+  $('#closeColorModal').onclick = closeColorModal;
   $('#colorModal').addEventListener('click', e => {
-    if (e.target === $('#colorModal')) {
-      toast('Pick a color to play the Wild card!');
-      Snd.error();
-    }
+    if (e.target === $('#colorModal')) closeColorModal();
   });
   $('#colorModal').querySelectorAll('.cbtn').forEach(b => {
     b.onclick = () => {

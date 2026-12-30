@@ -44,6 +44,45 @@ for (const [tag, words] of Object.entries(WORD_GROUPS)) for (const word of words
 const norm = s => String(s || '').trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
 const tagsFor = word => WORD_TAGS[norm(word)] || ['object'];
 const categoryForClue = clue => Object.entries(TAG_ALIASES).find(([,aliases]) => aliases.includes(norm(clue)))?.[0] || WORD_TAGS[norm(clue)]?.[0] || null;
+const BUILTIN_WORD_LEVELS = {
+  easy: { label: 'Easy' },
+  easyplus: { label: 'Easy +' },
+  normal: { label: 'Normal' },
+  average: { label: 'Average' },
+  pro: { label: 'Pro' },
+  advanced: { label: 'Advanced' },
+  mixed: { label: 'Mixed' },
+};
+// The built-in groups run from everyday core words to specialised vocabulary.
+// A word's level comes from its earliest position in any group, with a small
+// length guard so the Easy pool stays genuinely simple and beginner-friendly.
+const WORD_BEST_RANKS = Object.create(null);
+for (const words of Object.values(WORD_GROUPS)) {
+  const list = words.split(/\s+/).filter(Boolean);
+  list.forEach((word, index) => {
+    const rank = index / Math.max(1, list.length - 1);
+    if (WORD_BEST_RANKS[word] == null || rank < WORD_BEST_RANKS[word]) WORD_BEST_RANKS[word] = rank;
+  });
+}
+function normalizeBuiltinWordLevel(level) {
+  const key = norm(level);
+  return BUILTIN_WORD_LEVELS[key] ? key : 'mixed';
+}
+function builtinWordLevel(word) {
+  const clean = norm(word), rank = WORD_BEST_RANKS[clean];
+  if (rank == null) return 'mixed';
+  if ((rank < .16 && clean.length <= 8) || rank < .05) return 'easy';
+  if (rank < .34 && clean.length <= 10) return 'easyplus';
+  if (rank < .54) return 'normal';
+  if (rank < .74) return 'average';
+  if (rank < .90) return 'pro';
+  return 'advanced';
+}
+function wordsForBuiltinLevel(level, words = WORDS) {
+  const key = normalizeBuiltinWordLevel(level);
+  const pool = [...new Set((words || []).map(w => norm(w)).filter(Boolean))];
+  return key === 'mixed' ? pool : pool.filter(word => builtinWordLevel(word) === key);
+}
 const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a };
 const sample = (a,n) => shuffle(a.slice()).slice(0,n);
 
@@ -79,28 +118,40 @@ function parseCustomWords(input) {
 }
 function resolveWordPack(opts = {}) {
   const mode = ['preset', 'categories', 'manual'].includes(opts.wordPackMode) ? opts.wordPackMode : 'preset';
-  const fallback = { list: WORDS, label: 'Full pool', categoriesUsed: [], source: 'full', poolSize: WORDS.length };
+  const fallback = { list: WORDS, label: 'Full pool', categoriesUsed: [], source: 'full', poolSize: WORDS.length, builtinWordLevel: 'mixed' };
   if (mode === 'manual') {
     const custom = parseCustomWords(opts.customWords);
-    if (custom.length >= 25) return { list: custom, label: 'Custom words', categoriesUsed: [], source: 'manual', poolSize: custom.length };
+    if (custom.length >= 25) return { list: custom, label: 'Custom words', categoriesUsed: [], source: 'manual', poolSize: custom.length, builtinWordLevel: 'mixed' };
     return { ...fallback, source: 'fallback' };
   }
   if (mode === 'categories') {
     let cats = validCategories(opts.wordCategories), source = 'categories';
     if (opts.autoCategories) { cats = sample(Object.keys(WORD_GROUPS), 4); source = 'auto'; }
     const list = wordsForCategories(cats);
-    if (cats.length && list.length >= 25) return { list, label: `${source === 'auto' ? 'Auto categories' : 'Categories'}: ${cats.map(prettyCategory).join(', ')}`, categoriesUsed: cats, source, poolSize: list.length };
+    if (cats.length && list.length >= 25) return { list, label: `${source === 'auto' ? 'Auto categories' : 'Categories'}: ${cats.map(prettyCategory).join(', ')}`, categoriesUsed: cats, source, poolSize: list.length, builtinWordLevel: 'mixed' };
     return { ...fallback, source: 'fallback' };
   }
   const presetKey = WORD_LIST_PRESETS[opts.wordListPreset] ? opts.wordListPreset : 'full';
   const preset = WORD_LIST_PRESETS[presetKey];
+  const level = normalizeBuiltinWordLevel(opts.builtinWordLevel);
+  let baseList = null, baseLabel = 'Full pool', categoriesUsed = [], baseSource = 'preset';
   if (preset.categories) {
-    const list = wordsForCategories(preset.categories);
-    if (list.length >= 25) return { list, label: preset.label, categoriesUsed: preset.categories.slice(), source: 'preset', poolSize: list.length };
-  }
-  if (Array.isArray(opts.wordList)) {
+    baseList = wordsForCategories(preset.categories);
+    baseLabel = preset.label;
+    categoriesUsed = preset.categories.slice();
+  } else if (Array.isArray(opts.wordList)) {
     const list = [...new Set(opts.wordList.map(w => norm(w)).filter(Boolean))];
-    if (list.length >= 25) return { list, label: 'Custom list', categoriesUsed: [], source: 'wordList', poolSize: list.length };
+    if (list.length >= 25) { baseList = list; baseLabel = 'Custom list'; baseSource = 'wordList'; }
+  }
+  if (!baseList) baseList = WORDS;
+  const list = wordsForBuiltinLevel(level, baseList);
+  if (list.length >= 25) {
+    const label = level === 'mixed' ? baseLabel : (preset.categories ? `${baseLabel} \u00b7 ${BUILTIN_WORD_LEVELS[level].label}` : `${BUILTIN_WORD_LEVELS[level].label} words`);
+    return { list, label, categoriesUsed: level === 'mixed' ? categoriesUsed : [], source: level === 'mixed' ? baseSource : 'builtin-level', poolSize: list.length, builtinWordLevel: level };
+  }
+  if (level !== 'mixed') {
+    const levelList = wordsForBuiltinLevel(level);
+    return { list: levelList, label: `${BUILTIN_WORD_LEVELS[level].label} words`, categoriesUsed: [], source: 'builtin-level', poolSize: levelList.length, builtinWordLevel: level };
   }
   return fallback;
 }
@@ -161,14 +212,14 @@ function seatTeam(s){const t=s.cnTeam||s.codenamesTeam||s.teamName||s.team||null
 function seatRole(s){return s.cnRole||s.codenamesRole||s.role||null}
 function seatSide(s){return Number.isInteger(s.cnSide)?s.cnSide:Number.isInteger(s.codenamesSide)?s.codenamesSide:null}
 
-function createGame({seats,variant='classic',soloRole='operative',solo=false,botDifficulty='normal',wordList=null,wordListPreset='full',wordPackMode='preset',wordCategories=null,autoCategories=false,customWords=null}={}) {
+function createGame({seats,variant='classic',soloRole='operative',solo=false,botDifficulty='normal',wordList=null,wordListPreset='full',builtinWordLevel='mixed',wordPackMode='preset',wordCategories=null,autoCategories=false,customWords=null}={}) {
   if(!Array.isArray(seats)||seats.length<2)throw new Error('Codenames needs at least two players (or one player and a bot).');
   const mode=variant==='duet'?'duet':'classic';
-  const wordPack=resolveWordPack({wordList,wordListPreset,wordPackMode,wordCategories,autoCategories,customWords});
+  const wordPack=resolveWordPack({wordList,wordListPreset,builtinWordLevel,wordPackMode,wordCategories,autoCategories,customWords});
   const cards=sample([...new Set(wordPack.list.map(norm).filter(Boolean))],25).map(word=>({word,revealed:null,revealedBy:null}));
   const seatsCopy=seats.map(s=>({...s,id:String(s.id),name:String(s.name||'Player')}));
   const humans=seatsCopy.filter(s=>!s.isBot), soloGame=solo|| (humans.length===1&&seatsCopy.some(s=>s.isBot));
-  const g={variant:mode,wordPack:{label:wordPack.label,source:wordPack.source,categoriesUsed:wordPack.categoriesUsed,poolSize:wordPack.poolSize},seats:seatsCopy,cards,phase:'clue',turnTeam:'red',clueSide:0,clue:null,guessesMade:0,guessesLeft:0,found:[],keys:null,teams:null,sides:null,solo:soloGame,soloRole:soloRole==='spymaster'?'spymaster':mode==='duet'&&soloRole==='cluegiver'?'cluegiver':'operative',humanId:humans[0]?.id||null,turnsLeft:9,turnNo:0,won:null,lastAction:null,moveNo:0,log:[],firstTeam:'red',sudden:false,passedBySide:null,botDifficulty:['easy','normal','expert'].includes(botDifficulty)?botDifficulty:'normal',guessCap:0,botGuessTarget:0,botExtraAllowance:0};
+  const g={variant:mode,wordPack:{label:wordPack.label,source:wordPack.source,categoriesUsed:wordPack.categoriesUsed,poolSize:wordPack.poolSize,builtinWordLevel:wordPack.builtinWordLevel||'mixed'},seats:seatsCopy,cards,phase:'clue',turnTeam:'red',clueSide:0,clue:null,guessesMade:0,guessesLeft:0,found:[],keys:null,teams:null,sides:null,solo:soloGame,soloRole:soloRole==='spymaster'?'spymaster':mode==='duet'&&soloRole==='cluegiver'?'cluegiver':'operative',humanId:humans[0]?.id||null,turnsLeft:9,turnNo:0,won:null,lastAction:null,moveNo:0,log:[],firstTeam:'red',sudden:false,passedBySide:null,botDifficulty:['easy','normal','expert'].includes(botDifficulty)?botDifficulty:'normal',guessCap:0,botGuessTarget:0,botExtraAllowance:0};
   if(mode==='classic'){
     let firstTeam=Math.random()<0.5?'red':'blue';g.firstTeam=firstTeam;g.turnTeam=firstTeam;
     if(soloGame){
@@ -315,6 +366,6 @@ function publicState(g,viewerId){
   const id=String(viewerId||''),seat=g.seats.find(s=>s.id===id);let team=null,role=null,side=null,key=null;
   if(g.variant==='classic'){for(const t of ['red','blue']){if(g.teams[t].spymaster===id){team=t;role='spymaster'}else if(g.teams[t].operatives.includes(id)){team=t;role='operative'}}if(role==='spymaster')key=g.keys.slice()}
   else {side=Object.keys(g.sides).map(Number).find(s=>g.sides[s]===id)??null;role=side===g.clueSide?'cluegiver':'operative';if(side!=null)key=g.keys[side].slice()}
-  return{variant:g.variant,phase:g.phase,board:g.cards.map(c=>({word:c.word,revealed:c.revealed,revealedBy:c.revealedBy})),turnTeam:g.turnTeam,activeSeat:currentActor(g),activeName:g.seats.find(s=>s.id===currentActor(g))?.name||'',clue:g.clue?{...g.clue}:null,guessesMade:g.guessesMade,guessesLeft:Number.isFinite(g.guessesLeft)?g.guessesLeft:null,team:team||null,role,side,key,keysRemaining:g.variant==='classic'?{red:g.keys.filter((r,i)=>r==='red'&&!g.cards[i].revealed).length,blue:g.keys.filter((r,i)=>r==='blue'&&!g.cards[i].revealed).length}:null,teamSizes:g.teamSizes||null,teams:g.variant==='classic'?Object.fromEntries(['red','blue'].map(t=>[t,{spymaster:g.seats.find(s=>s.id===g.teams[t].spymaster)?.name||'',operatives:g.teams[t].operatives.map(x=>g.seats.find(s=>s.id===x)?.name||'')}])):null,turnsLeft:g.variant==='duet'?g.turnsLeft:null,clueSide:g.variant==='duet'?g.clueSide:null,sideRemaining:g.variant==='duet'?{0:remainingForSide(g,0),1:remainingForSide(g,1)}:null,foundCount:g.variant==='duet'?g.found.length:null,found:g.variant==='duet'?g.found.slice():null,won:g.won,solo:g.solo,soloRole:g.soloRole,botDifficulty:g.botDifficulty,wordPackLabel:g.wordPack?.label||'Full pool',wordPoolSize:g.wordPack?.poolSize||WORDS.length,wordCategoriesUsed:g.wordPack?.categoriesUsed||[],humanId:g.humanId,firstTeam:g.firstTeam,moveNo:g.moveNo,lastAction:g.lastAction,log:g.log.slice(-30),codenamesSeats:g.seats.map(s=>({id:s.id,name:s.name,isBot:!!s.isBot,team:seatTeam(s)||null,role:seatRole(s)||null,side:seatSide(s)})),isYouSolo:!!(g.solo&&id===g.humanId),};
+  return{variant:g.variant,phase:g.phase,board:g.cards.map(c=>({word:c.word,revealed:c.revealed,revealedBy:c.revealedBy})),turnTeam:g.turnTeam,activeSeat:currentActor(g),activeName:g.seats.find(s=>s.id===currentActor(g))?.name||'',clue:g.clue?{...g.clue}:null,guessesMade:g.guessesMade,guessesLeft:Number.isFinite(g.guessesLeft)?g.guessesLeft:null,team:team||null,role,side,key,keysRemaining:g.variant==='classic'?{red:g.keys.filter((r,i)=>r==='red'&&!g.cards[i].revealed).length,blue:g.keys.filter((r,i)=>r==='blue'&&!g.cards[i].revealed).length}:null,teamSizes:g.teamSizes||null,teams:g.variant==='classic'?Object.fromEntries(['red','blue'].map(t=>[t,{spymaster:g.seats.find(s=>s.id===g.teams[t].spymaster)?.name||'',operatives:g.teams[t].operatives.map(x=>g.seats.find(s=>s.id===x)?.name||'')}])):null,turnsLeft:g.variant==='duet'?g.turnsLeft:null,clueSide:g.variant==='duet'?g.clueSide:null,sideRemaining:g.variant==='duet'?{0:remainingForSide(g,0),1:remainingForSide(g,1)}:null,foundCount:g.variant==='duet'?g.found.length:null,found:g.variant==='duet'?g.found.slice():null,won:g.won,solo:g.solo,soloRole:g.soloRole,botDifficulty:g.botDifficulty,wordPackLabel:g.wordPack?.label||'Full pool',wordPoolSize:g.wordPack?.poolSize||WORDS.length,wordCategoriesUsed:g.wordPack?.categoriesUsed||[],builtinWordLevel:g.wordPack?.builtinWordLevel||'mixed',humanId:g.humanId,firstTeam:g.firstTeam,moveNo:g.moveNo,lastAction:g.lastAction,log:g.log.slice(-30),codenamesSeats:g.seats.map(s=>({id:s.id,name:s.name,isBot:!!s.isBot,team:seatTeam(s)||null,role:seatRole(s)||null,side:seatSide(s)})),isYouSolo:!!(g.solo&&id===g.humanId),};
 }
-module.exports={WORDS,WORD_GROUPS,TAG_ALIASES,WORD_LIST_PRESETS,createGame,apply,publicState,botMove,currentActor,eligibleIds,makeDuetKeys,makeClassicKey,classicAssassinIndex,wordCategoryOverlap,pickMostIrrelevant,bestBotClue,botGuessIndex,parseCustomWords,resolveWordPack,validCategories,wordsForCategories};
+module.exports={WORDS,WORD_GROUPS,TAG_ALIASES,WORD_LIST_PRESETS,BUILTIN_WORD_LEVELS,normalizeBuiltinWordLevel,builtinWordLevel,wordsForBuiltinLevel,createGame,apply,publicState,botMove,currentActor,eligibleIds,makeDuetKeys,makeClassicKey,classicAssassinIndex,wordCategoryOverlap,pickMostIrrelevant,bestBotClue,botGuessIndex,parseCustomWords,resolveWordPack,validCategories,wordsForCategories};

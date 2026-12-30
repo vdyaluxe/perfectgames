@@ -1,0 +1,132 @@
+/* ================================================================
+   LANDSCAPE VIEW for phones / foldables (installed PWA included)
+   The manifest already allows any orientation; this stylesheet
+   transforms the layout itself when the device is rotated:
+   - the hub hero compacts and game posters go 4-across
+   - game home posters move to a sticky left column, controls right
+   - boards become side-by-side: board left, panel right (own scroll)
+   - square boards and card hands shrink to fit the short height
+   Portrait layouts are untouched.
+   ================================================================ */
+@media (orientation: landscape) and (max-height: 700px) {
+  /* ---- shared chrome ---- */
+  .pg-app-header { height: 46px !important; min-height: 46px !important; }
+  .pg-app-header .brand, header .brand { --brand-h: 29px; }
+  body > header { height: 46px; min-height: 46px; }
+  main { padding-top: 10px !important; padding-bottom: 16px !important; }
+  .view { padding-top: 8px !important; padding-bottom: 10px !important; }
+
+  /* ---- hub (landing) ---- */
+  .hero { padding: 14px 0 8px !important; }
+  .hero h1 { font-size: clamp(28px, 5.5vw, 42px) !important; line-height: 1.05 !important; margin-bottom: 7px !important; }
+  .hero .hero-sub { font-size: 13.5px !important; line-height: 1.4 !important; }
+  .hero .hero-kicker { margin-bottom: 9px !important; }
+  .badges { margin-top: 10px !important; }
+  .badge { padding: 6px 12px; font-size: 11.5px; }
+  .games { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 12px !important; padding: 14px 0 22px !important; }
+  footer { padding: 16px 0 22px; }
+
+  /* ---- game home posters: sticky poster left, controls right ---- */
+  .mode-cover, .mode-poster { width: min(680px, 92vw, calc((100dvh - 120px) * 16 / 9)); }
+  .mode-hero { display: grid; grid-template-columns: minmax(230px, 42%) minmax(0, 1fr); column-gap: 16px; align-items: start; text-align: left; max-width: none; }
+  .mode-hero > figure, .mode-hero > .mode-poster { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 56px; width: 100% !important; max-width: none !important; margin: 0 !important; }
+  .mode-hero > * { min-width: 0; }
+  .mode-hero .mode-title { font-size: clamp(28px, 5vw, 44px); margin: 2px 0 6px; }
+  .mode-hero .mode-sub { font-size: 13.5px; line-height: 1.4; margin-bottom: 8px; }
+  .mode-hero .mode-pills { justify-content: flex-start; margin: 8px 0 10px; }
+  .mode-hero .name-row { margin: 8px 0; }
+  #homeView .hero, #home.hero { display: grid; grid-template-columns: minmax(230px, 42%) minmax(0, 1fr); column-gap: 16px; align-items: start; text-align: left; max-width: none; margin: 0 auto; padding: 12px 14px; }
+  #homeView .hero > *, #home.hero > * { min-width: 0; }
+  #homeView .hero > .mode-cover, #homeView .hero > .poster-wrap, #home.hero > .mode-cover { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 56px; width: 100% !important; max-width: none !important; margin: 0 !important; }
+  #homeView .hero-art { width: 100% !important; height: auto !important; }
+  #homeView .hero h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1; margin: 4px 0 8px; }
+  #homeView .lede, #home .intro { font-size: 14px; line-height: 1.45; }
+  #homeView .setup-grid { grid-column: 2; grid-template-columns: 1fr !important; max-width: none; margin: 0; }
+  #homeView .hero-copy { grid-column: 2; text-align: left; }
+  #home .tags { justify-content: flex-start; margin: 10px 0; }
+  #home .name-label { margin: 10px 0 8px; max-width: none; }
+  #home .join { margin: 12px 0; max-width: none; }
+  #homeView .options { justify-content: flex-start; }
+  #homeView .play-grid { max-width: none; }
+
+  /* ---- shared board template (Sequence/UNO/Ludo/Monopoly Deal/Tic-Tac-Toe) ---- */
+  #gameLayout { grid-template-columns: minmax(0, 1fr) 280px !important; gap: 10px !important; align-items: start !important; }
+  #boardCol { min-width: 0; }
+  #sidePanel { position: sticky !important; top: 54px; align-self: start; height: auto !important; max-height: calc(100dvh - 64px) !important; }
+  #sidePanel .panel-body { min-height: 0; max-height: none; overflow-y: auto; }
+  #boardCol:has(.bcell), #boardCol:has(.ttt-cell) { width: min(100%, calc(100dvh - 92px)); justify-self: center; }
+  .hcard { width: 54px; height: 76px; }
+  .ucard { width: 54px; height: 76px; }
+  .ucard.top-card { width: 52px; height: 76px; }
+  .draw-pile { width: 50px; height: 72px; margin-bottom: 4px; }
+  .table-mid { padding: 8px; }
+  #table { padding: 8px; }
+  .draw-btn { padding: 5px 12px; font-size: 12px; }
+  .zone-label { margin-bottom: 4px; font-size: 9px; }
+  .pass-btn { padding: 6px 14px; }
+  #turnBanner { padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
+  #playerStrip { margin-bottom: 6px; }
+  .player-pill { padding: 4px 10px; font-size: 12px; }
+  #hand { min-height: 0; padding-top: 4px; }
+  #handArea { margin-top: 4px; }
+  #handHint { margin-bottom: 4px; font-size: 11px; }
+  #turnBanner { margin-top: 6px; }
+  #teamStrip { margin-bottom: 6px; }
+
+  /* ---- Codenames board: board stays full-width on row 1, fitted to the short height ---- */
+  .game-top { margin-bottom: 6px; gap: 8px; align-items: center; }
+  .game-top > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .game-top h2 { font-size: 19px; line-height: 1.1; }
+  .game-top .score-info { display: none; }
+  .game-top-right .quiet { padding: 6px 10px; font-size: 11px; }
+  .board-panel { display: flex; flex-direction: column; grid-column: 1 / -1; grid-row: 1; height: calc(100dvh - 142px); min-height: 190px; padding-top: 8px; padding-bottom: 8px; }
+  .board-heading { margin-bottom: 4px; }
+  .key-legend { margin-bottom: 6px; }
+  .word-grid { flex: 1; min-height: 0; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .word-card { min-height: 0; aspect-ratio: auto; font-size: clamp(8px, 1.6dvh, 11px); }
+  .team-score { margin: 6px 0 0; }
+  .team-chip { padding: 5px 8px; font-size: 10px; }
+
+  /* ---- Phase 10 board ---- */
+  .game-layout { grid-template-columns: minmax(0, 1fr) 252px !important; }
+  .game-layout > .social-panel { position: sticky !important; top: 54px; grid-column: auto; max-height: calc(100dvh - 64px) !important; }
+  .play-area { gap: 8px; }
+  .hand-wrap { padding: 8px 10px; }
+  .hand-card { width: 50px; height: 73px; }
+  .hand { min-height: 0; padding: 8px 3px; }
+  .table { min-height: 0; padding: 10px; }
+  .back-card, .phase-card { width: 52px; height: 76px; }
+  .phase-card strong { font-size: 30px; }
+  .mini-card { width: 27px; height: 39px; }
+  .turn-bar { top: 50px; margin-bottom: 8px; padding: 5px 8px; }
+
+  /* ---- Skip-Bo board ---- */
+  .game-grid { grid-template-columns: minmax(0, 1.05fr) minmax(290px, .95fr) !important; gap: 10px !important; align-items: start; }
+  .game-grid > .social-panel { grid-column: 1 / -1; position: static; max-height: 210px; }
+  .buildings { gap: 6px; }
+  .build-slot { min-height: 96px; padding: 6px; }
+  .sb-card { width: 52px; height: 74px; }
+  .build-slot .sb-card { width: 46px; height: 66px; }
+  .hand .sb-card { width: 48px; height: 68px; }
+  .discard-pile .sb-card { width: 38px; height: 54px; }
+  .table-card, .zone { padding: 9px; }
+  .player-zones { gap: 8px; }
+
+  /* ---- Open Mic room ---- */
+  .room-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+}
+
+/* Very short landscape screens: drop the duplicate player pills
+   (the same players are listed in the side panel) to save height. */
+@media (orientation: landscape) and (max-height: 430px) {
+  #playerStrip { display: none; }
+  #handHint { display: none; }
+}
+
+/* Very short landscape phones: narrower poster column, 3-across hub. */
+@media (orientation: landscape) and (max-height: 700px) and (max-width: 640px) {
+  .games { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .mode-hero, #homeView .hero, #home.hero { grid-template-columns: minmax(170px, 40%) minmax(0, 1fr); column-gap: 12px; }
+  .brand-word { display: none; }
+  #gameLayout { grid-template-columns: minmax(0, 1fr) 240px !important; }
+}
