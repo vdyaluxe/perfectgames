@@ -212,14 +212,14 @@ function seatTeam(s){const t=s.cnTeam||s.codenamesTeam||s.teamName||s.team||null
 function seatRole(s){return s.cnRole||s.codenamesRole||s.role||null}
 function seatSide(s){return Number.isInteger(s.cnSide)?s.cnSide:Number.isInteger(s.codenamesSide)?s.codenamesSide:null}
 
-function createGame({seats,variant='classic',soloRole='operative',solo=false,botDifficulty='normal',wordList=null,wordListPreset='full',builtinWordLevel='mixed',wordPackMode='preset',wordCategories=null,autoCategories=false,customWords=null}={}) {
+function createGame({seats,variant='classic',soloRole='operative',solo=false,botDifficulty='normal',wordList=null,wordListPreset='full',builtinWordLevel='mixed',wordPackMode='preset',wordCategories=null,autoCategories=false,customWords=null,teamColors=null}={}) {
   if(!Array.isArray(seats)||seats.length<2)throw new Error('Codenames needs at least two players (or one player and a bot).');
   const mode=variant==='duet'?'duet':'classic';
   const wordPack=resolveWordPack({wordList,wordListPreset,builtinWordLevel,wordPackMode,wordCategories,autoCategories,customWords});
   const cards=sample([...new Set(wordPack.list.map(norm).filter(Boolean))],25).map(word=>({word,revealed:null,revealedBy:null}));
   const seatsCopy=seats.map(s=>({...s,id:String(s.id),name:String(s.name||'Player')}));
   const humans=seatsCopy.filter(s=>!s.isBot), soloGame=solo|| (humans.length===1&&seatsCopy.some(s=>s.isBot));
-  const g={variant:mode,wordPack:{label:wordPack.label,source:wordPack.source,categoriesUsed:wordPack.categoriesUsed,poolSize:wordPack.poolSize,builtinWordLevel:wordPack.builtinWordLevel||'mixed'},seats:seatsCopy,cards,phase:'clue',turnTeam:'red',clueSide:0,clue:null,guessesMade:0,guessesLeft:0,found:[],keys:null,teams:null,sides:null,solo:soloGame,soloRole:soloRole==='spymaster'?'spymaster':mode==='duet'&&soloRole==='cluegiver'?'cluegiver':'operative',humanId:humans[0]?.id||null,turnsLeft:9,turnNo:0,won:null,lastAction:null,moveNo:0,log:[],firstTeam:'red',sudden:false,passedBySide:null,botDifficulty:['easy','normal','expert'].includes(botDifficulty)?botDifficulty:'normal',guessCap:0,botGuessTarget:0,botExtraAllowance:0};
+  const g={variant:mode,wordPack:{label:wordPack.label,source:wordPack.source,categoriesUsed:wordPack.categoriesUsed,poolSize:wordPack.poolSize,builtinWordLevel:wordPack.builtinWordLevel||'mixed'},seats:seatsCopy,cards,phase:'clue',turnTeam:'red',clueSide:0,clue:null,guessesMade:0,guessesLeft:0,found:[],keys:null,teams:null,sides:null,solo:soloGame,soloRole:soloRole==='spymaster'?'spymaster':mode==='duet'&&soloRole==='cluegiver'?'cluegiver':'operative',humanId:humans[0]?.id||null,turnsLeft:9,turnNo:0,won:null,lastAction:null,moveNo:0,log:[],firstTeam:'red',sudden:false,passedBySide:null,botDifficulty:['easy','normal','expert'].includes(botDifficulty)?botDifficulty:'normal',guessCap:0,botGuessTarget:0,botExtraAllowance:0,teamColors:teamColors||{red:null,blue:null}};
   if(mode==='classic'){
     let firstTeam=Math.random()<0.5?'red':'blue';g.firstTeam=firstTeam;g.turnTeam=firstTeam;
     if(soloGame){
@@ -247,7 +247,7 @@ function createGame({seats,variant='classic',soloRole='operative',solo=false,bot
     }
     g.keys=makeClassicKey(cards,firstTeam);
     g.teamSizes={red:g.keys.filter(x=>x==='red').length,blue:g.keys.filter(x=>x==='blue').length};
-    g.log.push(`${firstTeam==='red'?'Red':'Blue'} team starts with ${g.teamSizes[firstTeam]} agents.`);
+    g.log.push(`${teamTitle(g,firstTeam)} team starts with ${g.teamSizes[firstTeam]} agents.`);
   }else{
     if(soloGame){const human=humans[0],bot=seatsCopy.find(s=>s.isBot)||seatsCopy.find(s=>s.id!==human.id);g.sides={0:human.id,1:bot.id};g.clueSide=g.soloRole==='operative'?1:0;}
     else {const a=seatsCopy.find(s=>seatSide(s)===0)||seatsCopy[0],b=seatsCopy.find(s=>seatSide(s)===1)||seatsCopy[1];g.sides={0:a.id,1:b.id};g.clueSide=0;}
@@ -272,6 +272,8 @@ function eligibleIds(g){
 }
 function currentActor(g){return eligibleIds(g)[0]||null}
 function actorValid(g,seatId){return eligibleIds(g).includes(String(seatId))}
+const TEAM_COLOR_NAMES={'#f04a4b':'Red','#ff8a3d':'Orange','#f7c65c':'Gold','#7bd88f':'Green','#36a9e8':'Blue','#7c6cf0':'Purple','#e05fd8':'Pink','#ff5f8f':'Rose'};
+function teamTitle(g,team){const c=g&&g.teamColors?g.teamColors[team]:null;return(c&&TEAM_COLOR_NAMES[String(c).toLowerCase()])||(team==='blue'?'Blue':'Red')}
 function addLog(g,text){g.log.push(text);if(g.log.length>45)g.log.shift()}
 function botExtraGuess(difficulty='normal'){const r=Math.random();if(difficulty==='easy')return r<.12?1:0;if(difficulty==='expert')return r<.18?2:r<.52?1:0;return r<.06?2:r<.30?1:0}
 function nextClassic(g){g.turnTeam=g.turnTeam==='red'?'blue':'red';g.phase='clue';g.clue=null;g.guessesMade=0;g.guessesLeft=0;}
@@ -293,22 +295,22 @@ function apply(g,seatId,action={}){
     if(action.t==='guess'){
       if(g.phase!=='guess')return{ok:false,error:'Wait for the team clue.'};const i=Number(action.index),card=g.cards[i];if(!Number.isInteger(i)||!card||card.revealed)return{ok:false,error:'That codename is not available.'};
       const role=g.keys[i];card.revealed=role;card.revealedBy=String(seatId);g.guessesMade++;if(Number.isFinite(g.guessesLeft))g.guessesLeft--;
-      addLog(g,`${seat.name} reveals ${card.word}: ${role==='neutral'?'bystander':role}.`);g.lastAction={type:'guess',by:String(seatId),index:i,role};g.moveNo++;
-      if(role==='assassin'){finishClassic(g,g.turnTeam==='red'?'blue':'red',`${seat.name} found the assassin. ${g.won==='red'?'Red':'Blue'} wins.`);return{ok:true}}
+      addLog(g,`${seat.name} reveals ${card.word}: ${role==='neutral'?'bystander':(role==='red'||role==='blue')?teamTitle(g,role).toLowerCase():role}.`);g.lastAction={type:'guess',by:String(seatId),index:i,role};g.moveNo++;
+      if(role==='assassin'){const w=g.turnTeam==='red'?'blue':'red';finishClassic(g,w,`${seat.name} found the assassin. ${teamTitle(g,w)} wins.`);return{ok:true}}
       if(role===g.turnTeam){
         const left=g.keys.reduce((n,r,j)=>n+(r===g.turnTeam&&!g.cards[j].revealed?1:0),0);
-        if(!left){finishClassic(g,g.turnTeam,`${g.turnTeam==='red'?'Red':'Blue'} team found all its agents!`);return{ok:true}}
+        if(!left){finishClassic(g,g.turnTeam,`${teamTitle(g,g.turnTeam)} team found all its agents!`);return{ok:true}}
         if(g.guessesLeft<=0)nextClassic(g);
       }else{
         if(role==='red'||role==='blue'){
-          const left=g.keys.reduce((n,r,j)=>n+(r===role&&!g.cards[j].revealed?1:0),0);if(!left){finishClassic(g,role,`${role==='red'?'Red':'Blue'} team found all its agents!`);return{ok:true}}
+          const left=g.keys.reduce((n,r,j)=>n+(r===role&&!g.cards[j].revealed?1:0),0);if(!left){finishClassic(g,role,`${teamTitle(g,role)} team found all its agents!`);return{ok:true}}
         }
         nextClassic(g);
       }
       return{ok:true};
     }
     if(action.t==='endTurn'){
-      if(g.phase!=='guess'||g.guessesMade<1)return{ok:false,error:'Make at least one guess before ending your turn.'};addLog(g,`${g.turnTeam==='red'?'Red':'Blue'} team ends its turn.`);nextClassic(g);g.lastAction={type:'endTurn',by:String(seatId)};g.moveNo++;return{ok:true};
+      if(g.phase!=='guess'||g.guessesMade<1)return{ok:false,error:'Make at least one guess before ending your turn.'};addLog(g,`${teamTitle(g,g.turnTeam)} team ends its turn.`);nextClassic(g);g.lastAction={type:'endTurn',by:String(seatId)};g.moveNo++;return{ok:true};
     }
     return{ok:false,error:'Unknown Codenames action.'};
   }

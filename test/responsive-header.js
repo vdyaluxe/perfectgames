@@ -55,7 +55,7 @@ assert.match(landscapeCss, /\.mode-hero \{[^}]*display: grid/, 'game home poster
 assert.match(landscapeCss, /#gameLayout \{[^}]*grid-template-columns/, 'boards switch to a side-by-side layout in landscape');
 assert.match(landscapeCss, /\.games \{[^}]*repeat\(4/, 'hub game posters go four-across in landscape');
 for (const rel of ['public/index.html', 'public/codenames/index.html', 'public/phase10/index.html', 'public/sequence/index.html', 'public/uno/index.html', 'public/skipbo/index.html', 'public/ludo/index.html', 'public/monopolydeal/index.html', 'public/ttt/index.html', 'public/openmic/index.html']) {
-  assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('/shared/landscape.css?v=1'), `${rel} loads the landscape stylesheet`);
+  assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('/shared/landscape.css?v=2'), `${rel} loads the landscape stylesheet`);
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.webmanifest'), 'utf8'));
 assert.equal(manifest.orientation, 'any', 'installed app is allowed to rotate to landscape');

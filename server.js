@@ -285,14 +285,20 @@ function assignDefaultCodenames(room) {
 }
 
 /* Classic Codenames needs exactly one Spymaster and at least one Operative per team. */
+const CODENAMES_TEAM_COLOR_NAMES = { '#f04a4b': 'Red', '#ff8a3d': 'Orange', '#f7c65c': 'Gold', '#7bd88f': 'Green', '#36a9e8': 'Blue', '#7c6cf0': 'Purple', '#e05fd8': 'Pink', '#ff5f8f': 'Rose' };
+function codenamesTeamName(room, team) {
+  const c = room.teamColors && room.teamColors[team];
+  return (c && CODENAMES_TEAM_COLOR_NAMES[String(c).toLowerCase()]) || (team === 'blue' ? 'Blue' : 'Red');
+}
 function codenamesCompositionProblem(room) {
   for (const team of ['red', 'blue']) {
+    const name = codenamesTeamName(room, team);
     const members = room.seats.filter(s => s.codenamesTeam === team);
-    if (!members.length) return `The ${team} team has no players. Move someone onto the ${team} team.`;
+    if (!members.length) return `The ${name} team has no players. Move someone onto the ${name} team.`;
     const spies = members.filter(s => s.codenamesRole === 'spymaster');
-    if (spies.length === 0) return `The ${team} team needs a Spymaster. Set one player's role to Spymaster.`;
-    if (spies.length > 1) return `The ${team} team has ${spies.length} Spymasters - only one is allowed.`;
-    if (!members.some(s => s.codenamesRole === 'operative')) return `The ${team} team needs at least one Operative.`;
+    if (spies.length === 0) return `The ${name} team needs a Spymaster. Set one player's role to Spymaster.`;
+    if (spies.length > 1) return `The ${name} team has ${spies.length} Spymasters - only one is allowed.`;
+    if (!members.some(s => s.codenamesRole === 'operative')) return `The ${name} team needs at least one Operative.`;
   }
   return null;
 }
@@ -532,7 +538,7 @@ function sendTo(room, seatId) {
   const seat = seatOf(room, seatId);
   if (seat && !seat.isBot && seat.ws && seat.ws.readyState === 1) {
     seat.ws.send(JSON.stringify(viewerState(room, seatId)));
-    if (['sequence', 'phase10'].includes(room.type) && room.game && room.game.phase === 'playing' && room.voiceMessages.length) {
+    if (['sequence', 'phase10', 'codenames'].includes(room.type) && room.game && (room.type === 'codenames' ? ['clue', 'guess', 'sudden'].includes(room.game.phase) : room.game.phase === 'playing') && room.voiceMessages.length) {
       seat.ws.send(JSON.stringify({ t: 'voiceHistory', messages: room.voiceMessages.map(message => ({ ...message })) }));
     }
   }
@@ -727,8 +733,9 @@ function startGame(room) {
     : room.type === 'uno' ? uno.createGame({ seats })
     : room.type === 'ttt' ? ttt.createGame({ seats })
     : room.type === 'skipbo' ? skipbo.createGame({ seats, ...(room.options || {}) })
-    : room.type === 'codenames' ? codenames.createGame({ seats, ...(room.options || {}) })
+    : room.type === 'codenames' ? codenames.createGame({ seats, ...(room.options || {}), teamColors: room.teamColors || { red: null, blue: null } })
     : seq.createGame({ seats });
+  if (room.type === 'codenames' && room.game) room.game.teamColors = { red: (room.teamColors && room.teamColors.red) || null, blue: (room.teamColors && room.teamColors.blue) || null };
   if (room.type === 'sequence') room.seats.forEach((s, i) => { s.team = room.game.seats[i].team; });
   room.chat = [];
   room.voiceMessages = [];
@@ -1221,7 +1228,8 @@ wss.on('connection', (ws) => {
         break;
       }
       case 'voiceMessage': {
-        if (!room || !mySeat || !['sequence', 'phase10'].includes(room.type) || room.local || !room.game || room.game.phase !== 'playing') return;
+        if (!room || !mySeat || !['sequence', 'phase10', 'codenames'].includes(room.type) || room.local || !room.game) return;
+        if (room.type === 'codenames' ? !['clue', 'guess', 'sudden'].includes(room.game.phase) : room.game.phase !== 'playing') return;
         const audio = typeof msg.audio === 'string' ? msg.audio : '';
         const mime = typeof msg.mime === 'string' ? msg.mime.toLowerCase().split(';')[0].trim() : '';
         const allowedMime = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/wav']);

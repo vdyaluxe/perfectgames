@@ -73,17 +73,23 @@
   #turnBanner { margin-top: 6px; }
   #teamStrip { margin-bottom: 6px; }
 
-  /* ---- Codenames board: board stays full-width on row 1, fitted to the short height ---- */
+  /* ---- Codenames board: grid left, clue/action panel right, card height follows viewport ---- */
   .game-top { margin-bottom: 6px; gap: 8px; align-items: center; }
   .game-top > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
   .game-top h2 { font-size: 19px; line-height: 1.1; }
   .game-top .score-info { display: none; }
   .game-top-right .quiet { padding: 6px 10px; font-size: 11px; }
-  .board-panel { display: flex; flex-direction: column; grid-column: 1 / -1; grid-row: 1; height: calc(100dvh - 142px); min-height: 190px; padding-top: 8px; padding-bottom: 8px; }
-  .board-heading { margin-bottom: 4px; }
-  .key-legend { margin-bottom: 6px; }
-  .word-grid { flex: 1; min-height: 0; grid-template-rows: repeat(5, minmax(0, 1fr)); }
-  .word-card { min-height: 0; aspect-ratio: auto; font-size: clamp(8px, 1.6dvh, 11px); }
+  .board-panel { display: grid; grid-template-columns: minmax(0, 1fr) 252px; grid-template-areas: "head head" "legend legend" "grid action"; column-gap: 12px; align-items: start; grid-column: 1 / -1; grid-row: 1; height: auto; min-height: 0; padding-top: 8px; padding-bottom: 8px; }
+  .board-heading { grid-area: head; margin-bottom: 4px; }
+  .key-legend { grid-area: legend; margin-bottom: 4px; }
+  .key-legend .legend-pill { padding: 3px 8px; font-size: 8px; }
+  .word-grid { grid-area: grid; grid-template-rows: repeat(5, minmax(0, auto)); }
+  .word-card { height: clamp(48px, calc((100dvh - 305px) / 5), 86px); min-height: 0; aspect-ratio: auto; font-size: clamp(9px, 1.7dvh, 12px); }
+  .board-panel .action-panel { grid-area: action; grid-column: auto; margin-top: 0; padding: 9px 11px; }
+  .board-panel .clue-display { margin-top: 6px; padding: 8px 10px; font-size: 17px; }
+  .board-panel .clue-number-picker { padding: 7px; margin-top: 7px; }
+  .board-panel .clue-choice { min-height: 28px; }
+  .board-panel .guess-controls p { margin: 4px 0; font-size: 11px; }
   .team-score { margin: 6px 0 0; }
   .team-chip { padding: 5px 8px; font-size: 10px; }
 
