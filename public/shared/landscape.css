@@ -136,3 +136,9 @@
   .brand-word { display: none; }
   #gameLayout { grid-template-columns: minmax(0, 1fr) 240px !important; }
 }
+
+/* ---- Codenames on phones / narrow screens: guessing & clue section below the card board ---- */
+@media (max-width: 425px), (orientation: landscape) and (max-height: 480px) {
+  .board-panel:has(.word-grid) { display: block; }
+  .board-panel .action-panel { margin-top: 10px; }
+}

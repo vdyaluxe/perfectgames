@@ -509,3 +509,17 @@ body{background:radial-gradient(ellipse at 50% 0,#234d70 0,#14283d 42%,#0b1421 1
 .voice-record-button:disabled{opacity:.55;cursor:default}
 .side-panel .chat-message .voice-label{display:block;font-size:9px;color:var(--muted)}
 .side-panel .chat-message audio{width:190px;max-width:100%;height:30px;margin-top:4px}
+
+/* After-game reveal button + word meanings on the result window */
+.reveal-row{display:flex;justify-content:flex-end;margin:0 2px 8px}
+.reveal-btn{border:1px solid #73e2bd70;color:#73e2bd;background:#73e2bd14;border-radius:10px;padding:7px 13px;font-size:11px;font-weight:900;cursor:pointer;transition:.15s}
+.reveal-btn:hover{background:#73e2bd26}
+.win-popup-card{max-height:92dvh;overflow:auto}
+.winner-meanings{margin-top:14px;text-align:left;border:1px solid #ffffff1c;border-radius:13px;background:#ffffff06;max-height:34vh;overflow:auto;padding:10px 12px;scrollbar-width:thin}
+.winner-meanings h4{margin:0 0 6px;font-size:10.5px;letter-spacing:.1em;color:#bcd3f5}
+.meaning-row{display:flex;gap:9px;align-items:baseline;padding:5px 2px;border-top:1px solid #ffffff10;font-size:12px;line-height:1.45}
+.meaning-row b{min-width:98px;flex:none;color:#ffe9b0;text-transform:capitalize}
+.meaning-row span{color:#dbe6f7}
+.meaning-row .meaning-gu{color:#9fe8c9;margin-left:auto;text-align:right;padding-left:10px}
+.meanings-loading,.meaning-none{color:var(--muted);font-size:11px}
+@media(max-width:560px){.meaning-row{flex-wrap:wrap}.meaning-row .meaning-gu{margin-left:0;text-align:left}}
