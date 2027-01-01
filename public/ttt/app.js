@@ -169,6 +169,7 @@ function render() {
   const phase = S.st.phase;
   $('#lobbyView').classList.toggle('hidden', phase !== 'lobby');
   $('#gameView').classList.toggle('hidden', phase === 'lobby');
+  if (phase !== 'lobby') fitBoard();
   $('#btnLeave').classList.toggle('hidden', !S.code);
   if (phase === 'lobby') renderLobby();
   else renderGame();

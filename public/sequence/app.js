@@ -1357,6 +1357,7 @@ function renderHand() {
   for (const c of curHand) {
     const cardEl = document.createElement('div');
     cardEl.className = 'card';
+    cardEl.dataset.uid = c.uid;
     const rank = c.key.length === 2 ? c.key[0] : '10';
     const suit = c.key[c.key.length - 1];
     const red = RED_SUITS[suit];
@@ -1865,7 +1866,7 @@ function fitBoard() {
   // In immersive play only the board and hand remain, so give the grid nearly all remaining height.
   const availH = fullscreen
     ? Math.max(180, window.innerHeight - handHeight - 62)
-    : Math.max(300, window.innerHeight - 230);
+    : Math.max(270, window.innerHeight - handHeight - 175);
   const cardWidthRatio = 0.76;
   const byW = Math.floor((w - 9 * gap - 2 * pad - border) / (10 * cardWidthRatio));
   const byH = Math.floor((availH - 9 * gap - 2 * pad - border) / 10);

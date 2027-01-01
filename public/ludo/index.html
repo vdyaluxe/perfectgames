@@ -19,11 +19,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/ludo/style.css?v=8">
 <link rel="stylesheet" href="/ludo/modern.css?v=2">
-<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"></head>
-<body>
+<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/arcade.css">
+<script src="/shared/arcade.js"></script>
+<link rel="stylesheet" href="/shared/tables.css">
+<link rel="stylesheet" href="/shared/play.css">
+<script defer src="/shared/play.js"></script>
+<link rel="stylesheet" href="/ludo/board.css">
+</head>
+<body data-arcade="ludo">
 
 <header id="topbar" class="pg-app-header">
-  <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"></a>
+  <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect<span class="brand-games">Games</span></span></a>
   <div class="top-actions">
     <button id="btnInstall" class="ghost icon-btn hidden" title="Install app" data-icon="install"></button>
     <button id="btnHome" class="ghost icon-btn" title="Back to menu" data-icon="home"></button>
@@ -38,9 +44,9 @@
   <!-- ============ MODE SELECT ============ -->
   <section id="modeView" class="view">
     <div class="mode-hero">
+      <div class="arc-info">
       <figure class="mode-poster poster-wrap"><img src="/images/ludo-poster.webp?v=2" srcset="/images/ludo-poster-sm.webp?v=2 480w, /images/ludo-poster.webp?v=2 960w" sizes="(max-width: 600px) 94vw, 720px" alt="Ludo game poster" loading="eager" fetchpriority="high" decoding="async"><span class="poster-brand-cover" aria-hidden="true"><img src="/images/perfectgames-symbol.webp?v=4" alt="" loading="lazy" decoding="async"></span></figure>
-      <div class="mode-eyebrow"><img class="brand-glyph" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true" style="width:16px;height:16px;object-fit:contain;vertical-align:middle"> PERFECT GAMES PRESENTS <img class="brand-glyph" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true" style="width:16px;height:16px;object-fit:contain;vertical-align:middle"></div>
-      <h1 class="mode-title">LUDO</h1>
+      <h1 class="arc-title">Ludo</h1><p class="arc-tag">Race home. Send rivals packing.</p>
       <p class="mode-sub">The classic race-to-home dice game. Roll a <b>6</b> to get out, dodge captures, and be the first to get all <b>4 tokens home</b>.</p>
       <div class="mode-pills">
         <span class="pill">🎲 2–4 players</span>
@@ -48,8 +54,8 @@
         <span class="pill">🤖 Smart bots</span>
         <span class="pill">⚡ No sign-up</span>
       </div>
-
-      <div class="name-row">
+      </div>
+      <div class="arc-setup"><div class="name-row">
         <label for="modeName">Your name</label>
         <input id="modeName" maxlength="16" placeholder="What should we call you?" autocomplete="off">
         <button id="diceName" class="ghost icon-btn" title="Random name" data-icon="dice"></button>
@@ -78,6 +84,7 @@
       </div>
 
       <p class="mode-foot">No downloads · nothing stored · rooms vanish when you leave</p>
+      </div>
     </div>
   </section>
 
@@ -113,23 +120,14 @@
     <div id="gameLayout">
       <div id="boardCol">
         <div id="boardWrap">
-          <div id="board" role="grid" aria-label="Classic Ludo board"></div>
+          <div id="board" role="group" aria-label="Classic Ludo board"></div>
         </div>
         <div id="dieBar">
-          <div class="die-wrap">
-            <div id="die3d" class="die3d">
-              <div class="die3d-inner" id="dieInner">
-                <div class="die-face f1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="die-face f2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="die-face f3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="die-face f4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="die-face f5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="die-face f6"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-            </div>
-            <div class="die-shadow"></div>
-          </div>
+          <button id="die3d" type="button" aria-label="Roll die">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </button>
           <div class="die-ctrls">
+            <div id="pawnChoices"></div>
             <div id="dieStatus" class="muted small">Roll the dice to begin</div>
             <button id="btnRoll" class="primary roll-btn"><span data-icon="dice" data-size="16"></span>&nbsp;Roll</button>
           </div>
@@ -238,5 +236,6 @@
 <script src="/shared/sound.js?v=8"></script>
 <script src="/shared/voice-lang.js?v=3"></script>
 <script src="/ludo/app.js?v=8"></script>
-<script src="/shared/game-call.js?v=2"></script><script src="/shared/responsive-header.js?v=4"></script></body>
+<script src="/shared/game-call.js?v=2"></script><script src="/shared/responsive-header.js?v=4"></script><script src="/ludo/themes.js"></script>
+</body>
 </html>

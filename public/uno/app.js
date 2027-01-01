@@ -498,6 +498,7 @@ function playableUids() {
 
 /* play animation: card flies from the hand to the discard pile */
 function animatePlayToDiscard(el) {
+  if (document.documentElement.dataset.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const dc = $('#discardCard');
   if (!dc) return;
   const r = el.getBoundingClientRect();
@@ -1040,7 +1041,7 @@ function actionCardArt(value) {
 function cardInner(c, cornerCls) {
   const val = ACTION_VALUES.includes(c.value) ? (VAL_SYM[c.value] || c.value) : String(c.value);
   const WILD_LABELS = { W: 'WILD', W4: 'WILD +4', W2: 'WILD +2', WDC: 'DRAW COLOR', WR4: 'REV +4', WD6: 'WILD +6', WD10: 'WILD +10', WCR: 'ROULETTE', WS2: 'SKIP TWO', WTD2: 'TARGET +2', WFS: 'FORCED SWAP', S: 'SKIP', R: 'REVERSE', D2: 'WILD +2', FWT: 'TARGET +2', FWA: 'ALL DRAW +2', FW4: 'WILD +4', WAF: 'ALL FLIP', WTP: 'TEAM PLAY', WTDF: 'TEAM DRAW 4', WD: 'WILD DOS', WPT: 'PLAY TWO', WAA: 'ATTACK-ATTACK' };
-  const label = c.color ? (VAL_LABEL[c.value] || '') : (WILD_LABELS[c.value] || 'WILD');
+  const label = c.color ? (c.value === 'D2' ? '' : VAL_LABEL[c.value] || '') : (WILD_LABELS[c.value] || 'WILD');
   const corner = `<span class="${cornerCls} tl">${val}</span><span class="${cornerCls} br">${val}</span>`;
   const stripes = c.color ? '' : '<i class="wild-stripe stripe-tl" aria-hidden="true"></i><i class="wild-stripe stripe-br" aria-hidden="true"></i>';
   const flexDeco = c.flexColor
@@ -2111,6 +2112,8 @@ function selectVariant(v) {
   const rn = $('#rulesVariantName');
   if (rn) rn.textContent = { classic: 'Classic', flip: 'Flip!', nomercy: 'No Mercy', allwild: 'All Wild!', flex: 'Flex!', teams: 'Teams', dos: 'DOS', dos2: 'DOS Second Edition', attack: 'Attack', spin: 'Spin', spin2: 'Spin 2025' }[S.variant];
   const pill = $('#pillCards');
+  const currentVariant = $('#currentVariant');
+  if (currentVariant && rn) currentVariant.textContent = rn.textContent;
   if (pill) {
     const txt = pill.childNodes[pill.childNodes.length - 1];
     if (txt && txt.nodeType === 3) txt.textContent = info.pill;

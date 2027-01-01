@@ -1,0 +1,480 @@
+/* Shared chrome and setup screens. Game-specific card faces and team colors
+   retain their own palettes because they convey game state. */
+body[data-arcade] {
+  --bg:var(--arc-bg);
+  --bg2:var(--arc-field);
+  --panel:var(--arc-surface);
+  --line:var(--arc-edge);
+  --text:var(--arc-text);
+  --muted:var(--arc-muted);
+  --font-display:var(--arc-display);
+  margin:0;
+  min-height:100dvh;
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--arc-btn) 12%,transparent),transparent 600px),var(--arc-bg);
+  color:var(--arc-text);
+  font-family:var(--arc-font);
+}
+body[data-arcade] .pg-app-header {
+  background:var(--arc-bg)!important;
+  border-bottom:1px solid var(--arc-edge);
+  box-shadow:none;
+  padding-inline:max(4%,(100vw - 1184px)/2)!important;
+}
+body[data-arcade] .pg-app-header :is(.icon-btn,.pg-header-toggle,.quiet,.tool-btn) {
+  background:var(--arc-surface);
+  border:1px solid var(--arc-edge);
+  color:var(--arc-text);
+  box-shadow:none;
+  border-radius:11px;
+}
+body[data-arcade] .pg-app-header [aria-pressed=true]:not(#gameCallBtn) { color:var(--arc-accent) }
+body[data-arcade] main:has(:is(#home,#modeView,#homeView,#menu):not(.hidden)) {
+  width:var(--arc-width);
+  max-width:1080px;
+  padding:0!important;
+  margin:0 auto;
+}
+body[data-arcade] :is(#homeView,#modeView):not(.hidden) {
+  max-width:none;
+  margin:0;
+  padding:0!important;
+  width:100%;
+}
+body[data-arcade] :is(#modeView .mode-hero,#homeView .hero,#home.hero):not(.hidden) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  align-items:center;
+  gap:clamp(22px,4vw,62px);
+  width:100%;
+  max-width:none;
+  margin:0 auto;
+  min-height:calc(100svh - 200px);
+  border:0;
+  padding:36px 0!important;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  text-align:left;
+}
+body[data-arcade] .arc-info,body[data-arcade] .arc-setup { min-width:0; width:100%; box-sizing:border-box }
+body[data-arcade] .arc-info .poster-wrap {
+  display:block;
+  position:relative;
+  inset:auto;
+  width:100%!important;
+  max-width:none!important;
+  height:auto;
+  aspect-ratio:16/9;
+  margin:0 0 20px!important;
+  border:0;
+  border-radius:22px;
+  overflow:hidden;
+  box-shadow:0 8px 24px #08041a1a;
+}
+body[data-arcade] .arc-info .poster-wrap > img { width:100%!important; height:100%!important; object-fit:cover; margin:0 }
+body[data-arcade] .arc-info .hero-copy { padding:0; text-align:inherit; margin:0; width:auto }
+body[data-arcade] .arc-info h1.arc-title {
+  display:block;
+  background:none;
+  -webkit-text-fill-color:currentColor;
+  color:var(--arc-text);
+  text-shadow:none;
+  text-transform:none;
+  margin:0 0 6px;
+  font:800 clamp(32px,4vw,52px)/1.06 var(--arc-display)!important;
+  letter-spacing:-.04em;
+}
+body[data-arcade] .arc-info .arc-tag { color:var(--arc-accent); font:700 19px/1.3 var(--arc-display); margin:0 0 10px }
+body[data-arcade] .arc-info :is(.mode-sub,.lede,.intro) {
+  color:var(--arc-muted);
+  font:500 15px/1.55 var(--arc-font);
+  margin:0;
+}
+body[data-arcade] .arc-info b { color:var(--arc-text) }
+body[data-arcade] .arc-info :is(.mode-pills,.quick-facts,.tags) { display:none }
+body[data-arcade] .arc-setup,body[data-arcade] #menu .hero {
+  padding:clamp(16px,2.5vw,30px);
+  background:var(--arc-surface);
+  border:1px solid var(--arc-edge);
+  border-radius:24px;
+  box-shadow:0 14px 38px #08051c12;
+  color:var(--arc-text);
+  font:550 15px/1.4 var(--arc-font);
+}
+body[data-arcade] .arc-setup :is(.mode-join,.mode-join-row,.name-row,.join,.join-row,.name-label,.setup-grid,.play-grid,.home-actions,.mode-cards,.variant-picker,.options,.play-col) {
+  box-sizing:border-box;
+  max-width:none;
+  width:100%;
+  margin:0;
+  padding:0;
+  background:none;
+  box-shadow:none;
+  border:0;
+}
+body[data-arcade] .arc-setup :is(.setup-grid,.play-col) { display:grid; grid-template-columns:minmax(0,1fr); gap:14px }
+body[data-arcade] .arc-setup .setup-card { background:none; border:0; padding:0; box-shadow:none }
+body[data-arcade] .arc-setup :is(label,.name-label,.field-label,.variant-label,summary) {
+  font:700 14px/1.4 var(--arc-font);
+  text-transform:none;
+  letter-spacing:0;
+  color:var(--arc-text);
+}
+body[data-arcade] .arc-setup :is(.name-label,.mode-join-label) { display:block; margin-bottom:6px; text-align:left }
+body[data-arcade] .arc-setup .name-row { display:grid; grid-template-columns:1fr auto; gap:6px 8px }
+.arc-setup .name-row label { grid-column:1/-1; text-align:left }
+body[data-arcade] :is(.arc-setup,#menu,.modal-card,#lobbyView,#lobby) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea) {
+  background:var(--arc-field);
+  color:var(--arc-text);
+  font:550 16px/1.3 var(--arc-font);
+  border:1px solid var(--arc-edge);
+  border-radius:12px;
+  min-width:0;
+  min-height:44px;
+  padding:10px 12px;
+  box-shadow:none;
+  box-sizing:border-box;
+}
+.arc-setup :is(#playerName,#yourName,#modeName) { width:100%; max-width:none; text-align:left; margin:0 }
+.arc-setup input::placeholder { color:var(--arc-muted); opacity:.9 }
+body[data-arcade] .arc-setup :is(.mode-cards,.home-actions,.play-grid) {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:18px 0;
+}
+body[data-arcade] .arc-setup :is(.mode-card,.play-card,.home-actions button) {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  text-align:left;
+  gap:5px;
+  margin:0;
+  padding:16px;
+  border:1px solid transparent;
+  border-radius:16px;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  min-height:82px;
+  background:var(--arc-btn);
+  box-shadow:none;
+  color:white;
+  font:700 17px/1.2 var(--arc-display);
+  transition:transform .18s;
+}
+body[data-arcade] .arc-setup :is(.mode-card,.play-card,.home-actions button):last-child {
+  background:color-mix(in srgb,var(--arc-accent) 12%,var(--arc-field));
+  border-color:color-mix(in srgb,var(--arc-accent) 35%,var(--arc-edge));
+  color:var(--arc-text);
+}
+body[data-arcade] .arc-setup :is(.mode-card,.play-card,.home-actions button):hover { transform:translateY(-2px) }
+.arc-setup :is(.mode-card,.play-card)::before,.arc-setup :is(.mode-card,.play-card)::after { display:none }
+body[data-arcade] .arc-setup :is(.mc-icon,.mc-title,.mc-sub,.play-card strong,.play-card small) {
+  color:inherit;
+  font:inherit;
+  letter-spacing:0;
+  background:none;
+  filter:none;
+  text-shadow:none;
+  margin:0;
+  padding:0;
+}
+body[data-arcade] .arc-setup .mc-icon { width:28px; height:28px }
+.arc-setup .mc-icon svg { width:100%; height:100% }
+body[data-arcade] .arc-setup :is(.mc-sub,.play-card small) { font:500 13px/1.4 var(--arc-font); opacity:.88 }
+body[data-arcade] .arc-setup :is(.mode-or,.mode-foot,.footnote,.tiny) { display:none }
+body[data-arcade] .arc-setup :is(.join,.join-row,.mode-join-row) { display:flex; gap:8px; align-items:center }
+body[data-arcade] .arc-setup :is(.join,.join-row,.mode-join-row) input { flex:1; text-align:left; width:0 }
+.arc-setup summary { cursor:pointer; padding:10px 0 }
+body[data-arcade] .arc-setup .mode-reconnect-row { display:block; margin:8px 0 0 }
+.arc-setup .mode-reconnect-row input { width:100% }
+body[data-arcade] .arc-setup :is(.options,.variant-picker) { margin:14px 0 }
+body[data-arcade] .arc-setup .variant-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+body[data-arcade] .arc-setup :is(.variant-card,.variant,.word-mode,.icon-btn) {
+  border:1px solid var(--arc-edge);
+  background:var(--arc-field);
+  border-radius:10px;
+  color:var(--arc-text);
+  box-shadow:none;
+  padding:9px 5px;
+  min-width:0;
+}
+body[data-arcade] .arc-setup :is(.vc-name,.variant-text,.variant-desc,.vc-sub) { color:inherit }
+body[data-arcade] .arc-setup :is(.variant-card,.variant,.word-mode).on {
+  border-color:var(--arc-accent);
+  background:color-mix(in srgb,var(--arc-btn) 18%,var(--arc-field));
+}
+body[data-arcade] :is(.modal-card,.win-card,.lobby-panel,.lobby .card,#lobbyView .card,.people-card,.mic-card) {
+  border:1px solid var(--arc-edge);
+  border-radius:20px;
+  color:var(--arc-text);
+  background:var(--arc-surface);
+  box-shadow:0 10px 28px #0c062622;
+}
+body[data-arcade] :is(.modal-card,.win-card,#lobbyView,#lobby) :is(h2,h3) { color:var(--arc-text); font-family:var(--arc-display); letter-spacing:-.02em }
+body[data-arcade] :is(.modal-logo,.lobby-eyebrow,.room-code-big) { color:var(--arc-accent) }
+body[data-arcade] :is(.modal-card,#lobbyView,#lobby) :is(.muted,.small,.opt-sub) { color:var(--arc-muted) }
+body[data-arcade] :is(.modal-card,#lobbyView,#lobby) :is(.ghost,.opt-btn,.bot-count button,.diff-row button) {
+  background:var(--arc-field);
+  color:var(--arc-text);
+  border:1px solid var(--arc-edge);
+  box-shadow:none;
+}
+body[data-arcade] :is(button.primary,.modal-card .on,.arc-setup .join-row button,.arc-setup .join button,.panel-tabs button.on,.arc-setup .mode-join-row button) {
+  background:var(--arc-btn);
+  color:white;
+  border:1px solid transparent;
+  box-shadow:none;
+  border-radius:11px;
+  font-family:var(--arc-font);
+}
+body[data-arcade] .arc-setup :is(.join-row,.join,.mode-join-row) button { height:44px; padding:0 18px; font-weight:750 }
+@media(max-width:760px) and (orientation:portrait), (max-width:600px) {
+  body[data-arcade] :is(#modeView .mode-hero,#homeView .hero,#home.hero):not(.hidden) {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    gap:16px;
+    padding:18px 0 0!important;
+  }
+  body[data-arcade] .arc-info { text-align:center }
+  body[data-arcade] .arc-info .poster-wrap { margin:0 auto 12px!important; max-width:min(100%,34dvh)!important; border-radius:17px }
+  body[data-arcade] .arc-info .arc-tag { font-size:16px; margin:0 }
+  body[data-arcade] .arc-info :is(.mode-sub,.lede,.intro) { display:none }
+  body[data-arcade] .arc-setup { padding:16px; border-radius:18px }
+  body[data-arcade] .arc-setup :is(.mode-cards,.home-actions,.play-grid) { margin:12px 0 }
+  body[data-arcade] .arc-setup :is(.mode-card,.play-card,.home-actions button) { font-size:15px; padding:10px 6px; align-items:center; text-align:center }
+  body[data-arcade] .arc-setup :is(.mc-sub,.vc-sub,.play-card small) { display:none }
+  body[data-arcade] .arc-setup .mc-icon { width:24px; height:24px }
+  body[data-arcade] .arc-setup .options { display:grid; gap:8px }
+  .arc-setup .options select { max-width:100% }
+}
+@media(max-width:410px) {
+  body[data-arcade] .brand .brand-word { font-size:17px }
+  body[data-arcade] .pg-app-header { padding-inline:10px!important }
+}
+@media(max-width:360px) {
+  body[data-arcade] .brand .brand-word { display:none }
+}
+[data-density=compact] body[data-arcade] .arc-info .poster-wrap { max-width:270px!important; margin-inline:auto!important }
+[data-density=compact] body[data-arcade] .arc-setup { padding:12px }
+[data-density=compact] body[data-arcade] .arc-setup :is(.mc-sub,.vc-sub,.play-card small) { display:none }
+[data-density=compact] body[data-arcade] .arc-setup .mode-card { padding:10px }
+
+
+body[data-arcade] :is(#modeView,#homeView):not(.hidden),
+body[data-arcade] main:has(:is(#home,#modeView,#homeView):not(.hidden)) {
+  min-height:0;
+  height:auto;
+}
+body[data-arcade] .arc-setup .saved-seat-card {
+  margin:0 0 14px;
+  padding:12px;
+  background:var(--arc-field);
+  border:1px solid var(--arc-edge);
+  color:var(--arc-text);
+  gap:8px;
+}
+body[data-arcade] .arc-setup .saved-seat-card :is(p,small,strong) { color:inherit; margin:2px 0 }
+body[data-arcade] .arc-setup .saved-seat-actions button { background:var(--arc-btn); color:white }
+body[data-arcade] .arc-setup .play-icon { position:static; width:26px; height:26px; color:inherit; background:none; transform:none }
+.arc-setup .card-arrow { display:none }
+body[data-arcade] .arc-setup :is(.arc-options,.variant-picker) {
+  border-block:1px solid var(--arc-edge);
+  text-align:left;
+  color:var(--arc-text);
+}
+body[data-arcade] .arc-setup :is(.variant-picker,.arc-options)[open] { padding-bottom:14px }
+body[data-arcade] .arc-setup .arc-options { border-top:none }
+body[data-arcade] .arc-setup .arc-options .setup-card { margin:0 }
+body[data-arcade] .arc-setup :is(.variant-picker .variant-grid button,.variant-picker .variant-desc,#btnHomeRules) {
+  color:var(--arc-text);
+  background:var(--arc-field);
+  border-color:var(--arc-edge);
+}
+body[data-arcade] .arc-setup .variant-picker .variant-grid button.on {
+  border-color:var(--arc-accent);
+  box-shadow:0 0 0 1px var(--arc-accent);
+}
+body[data-arcade] .arc-setup .join-row { flex-direction:row }
+body[data-arcade] .arc-setup .join-row button { width:auto }
+body[data-arcade] .arc-setup .join-row input { width:0; min-width:0 }
+body[data-arcade] .arc-setup .options select { width:100% }
+body[data-arcade] :is(#modeView .mode-hero,#homeView .hero,#home.hero):not(.hidden) { box-sizing:border-box }
+@media(min-width:761px) {
+  body[data-arcade] .arc-setup .arc-options .setup-card { max-height:50vh; overflow:auto; padding:5px }
+}
+@media(max-width:760px) and (orientation:portrait) {
+  body[data-arcade] .arc-setup .saved-seat-card { font-size:13px }
+  body[data-arcade] .arc-setup .saved-seat-card small { font-size:11px }
+  body[data-arcade] .arc-setup .saved-seat-card p { font-size:12px }
+}
+
+/* Playing surfaces share a dark felt color so the original card markings,
+   status highlights and light game labels have contrast in both themes. */
+body[data-arcade] :is(#gameView,#game,#room) {
+  --felt:color-mix(in srgb, var(--arc-btn) 10%, #151524);
+  --line:#ffffff24;
+  --text:#faf9ff;
+  --muted:#c3bfd7;
+  --panel:#ffffff0d;
+  --bg:#141322;
+  --bg2:#201e33;
+  color:var(--text);
+  color-scheme:dark;
+}
+[data-theme=light] body[data-arcade] :is(#gameView,#game,#room):not(.hidden) {
+  border-radius:18px;
+  background:#242239;
+  padding:10px;
+}
+body[data-arcade] :is(#gameView,#game,#room) :where(#sidePanel,.social-panel,.panel-content,.mic-card,.people-card,.hand-wrap,.table,.laid-section,.phases,.score-panel,.zone,.table-card,#table,#dealTable,#dealControls,#handArea:not([data-arcade=sequence] *)) {
+  border:1px solid #ffffff17;
+  border-radius:16px;
+  background:var(--felt);
+  color:var(--text);
+  box-shadow:none;
+}
+body[data-arcade] :is(#turnBanner,#statusBar,.turn-bar) {
+  color:white;
+  background:color-mix(in srgb,var(--arc-btn) 20%,#1c1b2e);
+  border:1px solid color-mix(in srgb,var(--arc-btn) 50%,#464556);
+  font-family:var(--arc-font);
+  border-radius:12px;
+  box-shadow:none;
+}
+body[data-arcade] :is(#turnBanner.my-turn,#statusBar.my-turn) { background:var(--arc-btn); color:white }
+body[data-arcade] :is(#gameView,#game) .panel-tabs button.on { background:var(--arc-btn); color:#fff; box-shadow:none }
+body[data-arcade] :is(#gameView,#game) :is(.player-pill,.score-card) { background-color:#29273b; color:white }
+body[data-arcade=ttt] #board { background:#201c36; border-color:#413a64; border-radius:20px; box-shadow:none }
+body[data-arcade=ttt] #board .ttt-cell:not(.win) {
+  background:linear-gradient(155deg,#3b3558,#2d2846);
+  border:1px solid #534969;
+  box-shadow:inset 0 -4px #16142b55;
+}
+body[data-arcade=ttt] #board .ttt-cell:hover { border-color:var(--arc-accent) }
+body[data-arcade=phase10] .play-area :is(h2,h3,.hand-label,.section-heading) { font-family:var(--arc-display) }
+body[data-arcade] :is(#btnRoll,#btnFinish,#turnAction,#btnDraw:not(.deal-pile),#chatForm button[type=submit]) {
+  background:var(--arc-btn);
+  border-color:transparent;
+  color:white;
+  box-shadow:none;
+  font-family:var(--arc-font);
+}
+body[data-arcade] .arc-footer { max-width:1184px }
+@media(max-width:900px) and (orientation:portrait) {
+  body[data-arcade]:not(.sequence-fullscreen) main:has(:is(#gameView,#game):not(.hidden)) {
+    margin:0 auto;
+    padding:8px 8px 0;
+    width:100%;
+    box-sizing:border-box;
+  }
+  body[data-arcade]:not(.sequence-fullscreen) :is(#gameView,#game):not(.hidden) {
+    padding:0;
+    margin:0;
+  }
+  [data-theme=light] body[data-arcade] main:has(:is(#gameView,#game):not(.hidden)) { background:#242239 }
+  body[data-arcade] :is(#turnBanner,#statusBar,.turn-bar) { margin:5px 0 8px; padding:8px 10px; font-size:14px }
+  body[data-arcade] :is(#gameView,#game) :is(#playerStrip,#teamStrip) {
+    display:flex;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    justify-content:safe center;
+    overflow-x:auto;
+    gap:6px;
+    padding:3px;
+    margin:4px 0 8px;
+    scrollbar-width:thin;
+  }
+  body[data-arcade] :is(#playerStrip,#teamStrip) > * { flex:none; width:auto; padding:6px 9px; font-size:12px }
+  body[data-arcade] #gameLayout { gap:10px }
+  body[data-arcade] #handArea { margin-top:8px }
+  body[data-arcade] #handHint { margin-bottom:5px }
+  body[data-arcade=sequence]:not(.sequence-fullscreen) #boardWrap {
+    width:min(100%,calc((100dvh - 270px)*.79));
+    min-width:min(100%,310px);
+    margin:auto;
+  }
+  body[data-arcade=sequence]:not(.sequence-fullscreen) #board { max-width:100% }
+  body[data-arcade=sequence]:not(.sequence-fullscreen) #turnBanner { margin-top:6px }
+  body[data-arcade=uno] #table { padding:9px }
+  body[data-arcade=uno] #handArea { padding:9px }
+  body[data-arcade=uno] #hand { gap:4px; padding-block:6px }
+  body[data-arcade=uno] #hand .hcard { width:clamp(39px,11.3vw,62px); height:auto; aspect-ratio:.69 }
+  body[data-arcade=monopolydeal] #dealTable { padding:9px }
+  body[data-arcade=monopolydeal] .deal-table-head { display:flex; flex-flow:row nowrap; gap:8px; margin-bottom:6px }
+  body[data-arcade=monopolydeal] #turnInfo { flex:1; font-size:12px }
+  body[data-arcade=monopolydeal] .deal-pile { width:47px; height:67px; min-height:0 }
+  body[data-arcade=monopolydeal] #dealBoards {
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x proximity;
+    scrollbar-width:thin;
+    gap:8px;
+  }
+  body[data-arcade=monopolydeal] .deal-player { flex:0 0 min(85%,310px); padding:8px; scroll-snap-align:start }
+  body[data-arcade=monopolydeal] #dealControls { padding:6px 8px; margin:6px 0; align-items:center; flex-flow:row nowrap }
+  body[data-arcade=monopolydeal] #handArea { padding:8px }
+  body[data-arcade=monopolydeal] #hand {
+    justify-content:safe center;
+    min-height:0;
+    overflow-x:auto;
+    flex-wrap:nowrap;
+    padding:8px 0;
+  }
+  body[data-arcade=monopolydeal] #hand > * { flex-shrink:0 }
+  body[data-arcade=phase10] #game .play-area { display:flex; flex-direction:column; gap:7px }
+  body[data-arcade=phase10] #game .phases { order:-1; padding:10px }
+  body[data-arcade=phase10] .phase-track { margin-top:5px }
+  body[data-arcade=phase10] #game .laid { display:flex; overflow-x:auto; gap:8px }
+  body[data-arcade=phase10] .laid-player { min-width:min(85%,320px) }
+  body[data-arcade=phase10] #game :is(.table,.hand-wrap,.laid-section) { padding:9px }
+  body[data-arcade=phase10] #game .hand { margin:6px 0; padding:4px; gap:6px }
+  body[data-arcade=codenames] .game-top { padding:5px 0 8px; margin:0 0 6px }
+  body[data-arcade=codenames] #gameHeading { font:750 20px/1.15 var(--arc-display) }
+  body[data-arcade=skipbo] #gameView :is(.game-grid,.player-zones) { gap:6px }
+  body[data-arcade=skipbo] #gameView .player-pill { min-width:112px; display:block; padding:6px }
+  body[data-arcade=skipbo] #gameView .player-pill { padding-right:35px; min-width:145px }
+  body[data-arcade=skipbo] #gameView .player-pill .mini-stock { right:5px; top:8px }
+  body[data-arcade=skipbo] #gameView .mini-stock .sb-card { width:23px; height:33px }
+  body[data-arcade=skipbo] #gameView :is(.table-card,.zone) { padding:8px }
+  body[data-arcade=skipbo] #gameView .buildings { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:6px 0 }
+  body[data-arcade=skipbo] #gameView .build-slot { width:100%; min-width:0; min-height:80px; padding:4px }
+  body[data-arcade=skipbo] #gameView .center-piles { padding:6px 0 0; margin:4px 0 0; gap:24px }
+  body[data-arcade=skipbo] #gameView .deckback { width:44px; height:57px; font-size:11px }
+  body[data-arcade=skipbo] #gameView .player-zones { display:grid; grid-template-columns:24% minmax(0,1fr) }
+  body[data-arcade=skipbo] #gameView .hand-zone { grid-column:1/-1 }
+  body[data-arcade=skipbo] .stock-zone .zone-head > small { display:none }
+  body[data-arcade=skipbo] #gameView :is(.zone-head,.section-title) { margin:0 0 5px; font-size:11px }
+  body[data-arcade=skipbo] #gameView .discard-piles { gap:4px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  body[data-arcade=skipbo] #gameView .discard-pile { min-width:0; padding:1px }
+  body[data-arcade=skipbo] #gameView .sb-card { width:clamp(38px,12vw,57px); height:auto; aspect-ratio:.7 }
+  body[data-arcade=skipbo] #gameView .hand { min-height:72px; gap:4px }
+}
+
+body[data-arcade] .arc-setup #joinBtn {
+  flex:0 0 auto;
+  width:auto;
+  color:white;
+  background:var(--arc-btn);
+}
+body[data-arcade] .arc-setup #roomCode { flex:1 1 0; width:auto }
+body[data-arcade] .arc-setup .setup-grid > *,
+body[data-arcade] .arc-setup :is(.field,.select-wrap,select,.segmented) { min-width:0; max-width:100% }
+body[data-arcade] .arc-setup .field :is(small,[id$=Hint],.select-caret,.variant-icon) { color:var(--arc-muted) }
+body[data-arcade] .arc-setup .field .segmented { background:var(--arc-field) }
+body[data-arcade] .arc-setup .field .segmented button:not(.on) { color:var(--arc-text) }
+body[data-arcade] #botModal .modal-card :is(.bot-count,.diff-row) button.on {
+  color:white;
+  background:var(--arc-btn);
+  border-color:transparent;
+}
+body[data-arcade] .modal-card .team-preview b { color:var(--arc-accent) }
+body[data-arcade] .arc-setup .options input[type=checkbox] { width:20px; height:20px; accent-color:var(--arc-btn) }
+body[data-arcade] .arc-setup .select-wrap select { padding-right:30px }
+body[data-arcade] .arc-setup .saved-seat-actions :is([data-saved-forget],#btnForgetSeat) { color:var(--arc-text); background:var(--arc-surface) }
+@media(max-width:560px) {
+  body[data-arcade] .pg-app-header .pg-header-actions { background:var(--arc-surface); border-color:var(--arc-edge) }
+}
+

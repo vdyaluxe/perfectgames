@@ -10,28 +10,12 @@ const TRACK = [
   [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
   [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0],
 ];
-const TRACK_IDX = {};
-TRACK.forEach((c, i) => { TRACK_IDX[c[0] + ',' + c[1]] = i; });
 const STARTS = [0, 13, 26, 39];
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const HOME_COL = [
-  [[6,6],[6,7],[7,7]],
-  [[6,8],[7,8],[7,7]],
-  [[8,8],[8,7],[7,7]],
-  [[8,6],[7,6],[7,7]],
-];
-const BASE_SLOTS = [
-  [[1,1],[1,4],[4,1],[4,4]],
-  [[1,10],[1,13],[4,10],[4,13]],
-  [[10,10],[10,13],[13,10],[13,13]],
-  [[10,1],[10,4],[13,1],[13,4]],
-];
 const COLORS = ['red', 'green', 'yellow', 'blue'];
-const HEX = ['#e53e3e', '#38a169', '#dd9b16', '#3182ce']; // display colors (tokens, pills, avatars)
+const HEX = ['red','green','yellow','blue'].map(color => 'var(--team-' + color + ')'); // display colors (tokens, pills, avatars)
 // physical corner slots: 0 TL green, 1 TR yellow, 2 BR blue, 3 BL red (classic board)
-const SLOT_HEX = ['#38a169', '#dd9b16', '#3182ce', '#e53e3e'];
-const SLOT_COLORS = ['green', 'yellow', 'blue', 'red'];
-const HOME_PADS = [[[0,5],[0,5]], [[0,5],[9,14]], [[9,14],[9,14]], [[9,14],[0,5]]];
+const SLOT_HEX = [HEX[1], HEX[2], HEX[3], HEX[0]];
 const COLOR_NAMES = ['Red', 'Green', 'Yellow', 'Blue'];
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
@@ -40,8 +24,6 @@ const S = {
   st: null, retries: 0, tab: 'chat', pending: null,
   soundOn: true, voiceOn: true, botCount: 2, botSkill: 'pro',
   hsNames: ['Player 1', 'Player 2'], hsCount: 2,
-  lastMoveNo: 0, prevTokens: null, prevDone: null,
-  dispTokens: null, // tokens currently shown (delayed until the die settles)
 };
 
 /* ---------------- websocket ---------------- */
@@ -114,7 +96,7 @@ function leaveToMenu() {
   Snd.stopMusic();
   try { S.ws.close(); } catch (e) { /* noop */ }
   S.code = null; S.seatId = null; S.st = null; S.pending = null;
-  S.dispTokens = null;
+  $('#board').replaceChildren();
   history.replaceState(null, '', location.pathname);
   ['modeView', 'lobbyView', 'gameView', 'winnerOverlay', 'gameOverBar', 'friendsModal', 'hotseatModal', 'botModal', 'joinModal']
     .forEach(id => $('#' + id).classList.add('hidden'));
@@ -164,34 +146,23 @@ function handle(m) {
     if (!S.token) S.token = makeToken();
     syncUrl();
     ['modeView', 'botModal', 'friendsModal', 'hotseatModal'].forEach(id => $('#' + id).classList.add('hidden'));
-    if (prev && m.moveNo !== prev.moveNo && m.lastAction) onAction(m.lastAction, prev);
-    if (prev && prev.phase !== 'over' && m.phase === 'over' && m.winner != null) onWin(m.winner);
-    // ---- smooth token movement: keep old positions until the die has
-    // finished tumbling and the number is clearly shown, then glide in ----
-    const isAnim = m.phase === 'playing' && m.lastAction &&
-      (m.lastAction.type === 'roll' || m.lastAction.type === 'move');
-    if (m.phase === 'over' || !prev || m.moveNo === 0) {
-      S.dispTokens = m.tokens; // fresh game / finished — show immediately
-    } else if (isAnim) {
-      clearTimeout(S._dispTimer);
-      const targetMoveNo = m.moveNo;
-      S._dispTimer = setTimeout(() => {
-        if (S.st && S.st.moveNo === targetMoveNo && S.st.phase === 'playing') {
-          S.dispTokens = S.st.tokens;
-          renderTokens();
-        }
-      }, 1050); // die tumble (~0.9s) + settle, then tokens move
-    }
-
+    const changed = prev && prev.code === m.code && m.moveNo > prev.moveNo && m.lastAction;
     // soft background music while playing; silence in lobby/over
     if (m.phase === 'playing') Snd.startMusic();
     else Snd.stopMusic();
     render();
+    if (changed) {
+      onAction(m.lastAction, prev);
+      if (m.lastAction.type === 'roll' || !prev.pending) rollDieAnim();
+      if (m.lastAction.type === 'move') animateMove(m.lastAction, prev);
+    }
+    if (prev && prev.phase !== 'over' && m.phase === 'over' && m.winner != null) onWin(m.winner);
     hideConnBanner();
   } else if (m.t === 'chat') {
     S.st.chat = m.chat;
     if (S.tab === 'chat') renderPanel();
   } else if (m.t === 'error') {
+    if (S.st?.phase === "playing") renderDie();
     toast(m.msg, true);
     Snd.error();
   } else if (m.t === 'kicked') {
@@ -205,9 +176,6 @@ function onAction(a, prev) {
   if (a.type === 'roll') {
     Snd.roll();
     if (a.die === 6) setTimeout(Snd.rollExtra, 320);
-    rollDieAnim(a.die);
-    // flash the rolled number on screen
-    flashRoll(a.die);
   } else if (a.type === 'move') {
     setTimeout(Snd.tokenStep, 60);
     // capture detection
@@ -223,32 +191,7 @@ function onAction(a, prev) {
       const doneAfter = S.st.tokens[COLORS[a.color]].filter(t => t.state === 'done').length;
       if (doneAfter > doneBefore) setTimeout(Snd.tokenHome, 350);
     }
-    // token entrance pop (base -> track)
-    if (prev && prev.tokens) {
-      const before = prev.tokens[COLORS[a.color]].filter(t => t.state === 'base').length;
-      const after = S.st.tokens[COLORS[a.color]].filter(t => t.state === 'base').length;
-      if (after < before) setTimeout(() => {
-        const t = document.querySelector('#tokenLayer .tok:not(.dim)');
-        if (t) { t.classList.add('entered'); setTimeout(() => t.classList.remove('entered'), 700); }
-      }, 250);
-    }
   }
-}
-
-function flashRoll(v) {
-  let el = $('#rollFlash');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'rollFlash';
-    document.body.appendChild(el);
-  }
-  el.textContent = v;
-  el.classList.toggle('six', v === 6);
-  el.classList.remove('show');
-  void el.offsetWidth;
-  el.classList.add('show');
-  clearTimeout(S._rollFlashT);
-  S._rollFlashT = setTimeout(() => el.classList.remove('show'), 1400);
 }
 
 function onWin(colorIdx) {
@@ -266,8 +209,6 @@ function render() {
   $('#btnLeave').classList.toggle('hidden', !S.code);
   if (phase === 'lobby') renderLobby();
   else renderGame();
-  fitBoard();
-  requestAnimationFrame(fitBoard);
 }
 
 function renderHeader() {
@@ -390,33 +331,13 @@ function renderGame() {
   const st = S.st;
   const my = isMyTurn();
 
-  // banner
+  const turn = st.ludoSeats.find(seat => seat.id === st.turn);
+  const label = my && !st.isLocal ? 'Your turn' : turn.name + '’s turn';
   const banner = $('#turnBanner');
-  if (st.phase === 'over') {
-    banner.textContent = st.winner != null ? '🏆 ' + COLOR_NAMES[st.winner] + ' wins!' : 'Game over';
-    banner.className = '';
-  } else if (st.isLocal) {
-    const cur = st.ludoSeats.find(s => s.id === st.turn);
-    banner.textContent = '📱 ' + (cur ? cur.name : 'Player') + "'s turn — take your time";
-    banner.className = 'your';
-  } else if (my) {
-    if (st.pending) {
-      banner.textContent = '🎲 Rolled ' + st.die + ' — tap a glowing token to move it';
-      banner.className = 'your';
-    } else if (st.die === 6) {
-      banner.textContent = '🎉 Rolled 6 — roll again!';
-      banner.className = 'your';
-    } else {
-      banner.textContent = '🎲 Your turn — tap Roll';
-      banner.className = 'your';
-    }
-  } else {
-    const cur = st.ludoSeats.find(s => s.id === st.turn);
-    banner.textContent = 'Waiting for ' + (cur ? cur.name : 'Player') + '…';
-    banner.className = '';
-    if (cur) banner.style.color = seatColorOf(cur);
-  }
-  if (!my && !st.isLocal) banner.style.color = '';
+  banner.style.setProperty('--turn', HEX[turn.color]);
+  banner.textContent = st.phase === 'over' ? COLOR_NAMES[st.winner] + ' wins!' :
+    label + ' · ' + COLOR_NAMES[turn.color] + (st.pending ? ' · Rolled ' + st.die : '');
+  banner.className = my ? 'your' : '';
 
   // player strip
   const strip = $('#playerStrip');
@@ -439,214 +360,213 @@ function renderGame() {
   renderWinner();
 }
 
+// Keep the grid and pieces mounted across server updates. Positions are in
+// grid units so resizing mid-move does not change the destination.
+const slotFor = color => (color + 3) % 4;
+const pieceId = (color, index) => 'pawn-' + color + '-' + index;
+const position = ([r, c]) => ({left: (c + .5) * 100 / 15 + '%', top: (r + .5) * 100 / 15 + '%'});
+const motionAllowed = () => document.body.dataset.speed !== 'Off' && document.documentElement.dataset.motion !== 'reduced' &&
+  !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function buildBoard() {
+  const board = $('#board');
+  for (let slot = 0; slot < 4; slot++) {
+    const base = document.createElement('div');
+    base.className = 'yard';
+    base.style.setProperty('--paint', SLOT_HEX[slot]);
+    base.style.gridArea = (slot > 1 ? 10 : 1) + ' / ' + (slot === 1 || slot === 2 ? 10 : 1) + ' / span 6 / span 6';
+    base.innerHTML = '<div><i></i><i></i><i></i><i></i></div>';
+    board.append(base);
+    for (let step = 0; step < 5; step++) {
+      const [r, c] = laneCell(slot, step);
+      const lane = document.createElement('div');
+      lane.className = 'lane';
+      lane.style.gridArea = (r + 1) + ' / ' + (c + 1);
+      lane.style.setProperty('--paint', SLOT_HEX[slot]);
+      lane.textContent = ['›','⌄','‹','⌃'][slot];
+      board.append(lane);
+    }
+  }
+  TRACK.forEach(([r,c], index) => {
+    const tile = document.createElement('div');
+    tile.className = 'track-square';
+    tile.style.gridArea = (r + 1) + ' / ' + (c + 1);
+    if (SAFE.has(index)) tile.classList.add('safe');
+    const slot = STARTS.indexOf(index);
+    if (slot !== -1) {
+      tile.classList.add('launch-square');
+      tile.style.setProperty('--paint', SLOT_HEX[slot]);
+    }
+    board.append(tile);
+  });
+  const finish = document.createElement('div');
+  finish.className = 'finish';
+  board.append(finish);
+  for (let color = 0; color < 4; color++) {
+    for (let idx = 0; idx < 4; idx++) {
+      const pawn = document.createElement('button');
+      pawn.type = 'button';
+      pawn.id = pieceId(color, idx);
+      pawn.className = 'pawn';
+      pawn.style.setProperty('--paint', HEX[color]);
+      pawn.innerHTML = '<span>' + (idx + 1) + '</span>';
+      pawn.onclick = () => choosePawn(color, idx);
+      board.append(pawn);
+    }
+  }
+}
+
+function laneCell(slot, step) {
+  return [[7,1+step],[1+step,7],[7,13-step],[13-step,7]][slot];
+}
+
+function choosePawn(color, idx) {
+  const st = S.st;
+  if (!isMyTurn() || !st.pending || !st.legal.includes(idx) ||
+      st.ludoSeats.find(s => s.id === st.turn)?.color !== color) return;
+  wsSend({t:'move', token:idx, as:st.isLocal ? st.turn : undefined});
+  Snd.click();
+}
+
+// The engine uses two home steps and a finish. Spread the two stops across
+// the painted lane, leaving all shared track coordinates exactly as issued.
+function pawnCell(color, tk) {
+  const slot = slotFor(color);
+  if (tk.state === 'base') {
+    // The white yard inset occupies 84% of the six-square corner.
+    return tk.cell.map(value => value + (value % 9 === 1 ? .24 : -.24));
+  }
+  if (tk.state === 'home') return laneCell(slot, tk.dist === 0 ? 1 : 3);
+  if (tk.state === 'done') {
+    const [r,c] = laneCell(slot, 5);
+    const offset = (tk.idx - 1.5) * .43;
+    return slot % 2 ? [r,c+offset] : [r+offset,c];
+  }
+  return tk.cell;
+}
+
 function renderBoard() {
   const board = $('#board');
-  board.innerHTML = '';
-  for (let r = 0; r < 15; r++) {
-    for (let c = 0; c < 15; c++) {
-      const cell = document.createElement('div');
-      cell.className = 'bcell';
-      const type = cellType(r, c);
-      if (type.t === 'track') {
-        cell.classList.add('track');
-        if (type.isStart) { cell.style.setProperty('--c', HEX[type.startColor]); cell.classList.add('start'); }
-        if (type.isSafe) cell.classList.add('safe');
-      } else if (type.t === 'col') {
-        cell.classList.add('col');
-        cell.style.setProperty('--c', SLOT_HEX[type.color]);
-        if (type.step === 2) cell.classList.add('center');
-        else cell.innerHTML = '<span class="col-step"></span>';
-      } else if (type.t === 'center') {
-        cell.classList.add('center-cell');
-        if (r === 7 && c === 7) cell.innerHTML = '<span class="center-flag">🏆</span>';
-      } else if (type.t === 'home') {
-        // base cells are transparent — the unified modern panel shows through
-        cell.classList.add('home');
-      } else {
-        cell.classList.add('empty');
-      }
-      board.appendChild(cell);
-    }
-  }
-  // modern unified base panels (one smooth rounded panel per corner)
-  [[0, 0], [1, 60], [2, 60], [3, 0]].forEach(([slot, leftPct]) => {
-    const panel = document.createElement('div');
-    panel.className = 'base-panel bp-' + SLOT_COLORS[slot] + ' pos-' + slot;
-    panel.style.left = leftPct + '%';
-    [[25, 25], [25, 75], [75, 25], [75, 75]].forEach(([x, y]) => {
-      const s = document.createElement('span');
-      s.className = 'bp-slot';
-      s.style.left = x + '%';
-      s.style.top = y + '%';
-      panel.appendChild(s);
-    });
-    board.appendChild(panel);
-  });
-
-  renderTokens();
-}
-
-function cellType(r, c) {
-  if (r <= 5 && c <= 5) return homeCell(0, r, c);   // red — top-left
-  if (r <= 5 && c >= 9) return homeCell(1, r, c);   // green — top-right
-  if (r >= 9 && c >= 9) return homeCell(2, r, c);   // yellow — bottom-right
-  if (r >= 9 && c <= 5) return homeCell(3, r, c);   // blue — bottom-left
-  // home columns first — they live inside the 3×3 center area
-  // (step 2 is the shared center cell — handled below)
-  for (let ci = 0; ci < 4; ci++) {
-    for (let step = 0; step < 2; step++) {
-      const [cr, cc] = HOME_COL[ci][step];
-      if (cr === r && cc === c) return { t: 'col', color: ci, step };
-    }
-  }
-  if (r === 7 && c === 7) return { t: 'center' };
-  if (r >= 6 && r <= 8 && c >= 6 && c <= 8) return { t: 'center' };
-  const idx = TRACK_IDX[r + ',' + c];
-  if (idx != null) {
-    const si = STARTS.indexOf(idx);
-    return { t: 'track', idx, isStart: si >= 0, startColor: si, isSafe: SAFE.has(idx) };
-  }
-  return { t: 'empty' };
-}
-
-function homeCell(colorIdx, r, c) {
-  const [r0, r1] = HOME_PADS[colorIdx][0];
-  const [c0, c1] = HOME_PADS[colorIdx][1];
-  const isPad = r >= r0 && r <= r1 && c >= c0 && c <= c1;
-  const isSlot = BASE_SLOTS[colorIdx].some(([sr, sc]) => sr === r && sc === c);
-  return { t: 'home', color: colorIdx, isPad, isSlot };
-}
-
-// classic corner-square geometry: every 6x6 corner is a solid colored base
-function isCornerBase(r, c) {
-  return (r <= 5 && c <= 5) || (r <= 5 && c >= 9) || (r >= 9 && c >= 9) || (r >= 9 && c <= 5);
-}
-
-function renderTokens() {
-  let layer = $('#tokenLayer');
-  if (!layer) {
-    layer = document.createElement('div');
-    layer.id = 'tokenLayer';
-    $('#board').appendChild(layer);
-  }
-  layer.innerHTML = '';
+  if (!board.querySelector('.yard')) buildBoard();
   const st = S.st;
-  if (!st.tokens) return;
-  // render the *display* tokens (delayed until the die settles)
-  const toks = S.dispTokens || st.tokens;
-  // only the current player's color can have legal moves
-  const curColor = st.ludoSeats && st.ludoSeats.find(s => s.id === st.turn);
-  const legal = st.pending && isMyTurn() && curColor ? st.legal : [];
-  const legalColor = curColor ? curColor.color : -1;
-  const cellCounts = {};
-  for (const color of COLORS) {
-    const colorIdx = COLORS.indexOf(color);
-    for (const tk of toks[color]) {
-      const key = tk.cell[0] + ',' + tk.cell[1];
-      cellCounts[key] = (cellCounts[key] || 0) + 1;
+  const turn = st.ludoSeats.find(seat => seat.id === st.turn);
+  const active = new Set(st.ludoSeats.map(seat => seat.color));
+  const stacks = new Map();
+  for (const [color,name] of COLORS.entries()) {
+    for (const tk of st.tokens[name]) {
+      const pawn = document.getElementById(pieceId(color,tk.idx));
+      pawn.hidden = !active.has(color);
+      if (pawn.hidden) continue;
+      const cell = pawnCell(color,tk);
+      const key = cell.join(',');
+      if (!stacks.has(key)) stacks.set(key,[]);
+      stacks.get(key).push({pawn,tk,cell,color});
     }
   }
-  const placed = {};
-  for (const color of COLORS) {
-    const colorIdx = COLORS.indexOf(color);
-    for (const tk of toks[color]) {
-      const el = document.createElement('div');
-      el.className = 'tok';
-      el.style.setProperty('--c', HEX[colorIdx]);
-      el.textContent = tk.idx + 1;
-      el.setAttribute('aria-label', COLOR_NAMES[colorIdx] + ' token ' + (tk.idx + 1) + (tk.state === 'base' ? ', in base' : tk.state === 'done' ? ', home' : ''));
-      el.title = COLOR_NAMES[colorIdx] + ' token ' + (tk.idx + 1);
-      if (colorIdx === legalColor && legal.includes(tk.idx)) {
-        el.setAttribute('role', 'button');
-        el.setAttribute('tabindex', '0');
-      }
-      // offset when sharing a cell
-      const key = tk.cell[0] + ',' + tk.cell[1];
-      const n = cellCounts[key];
-      placed[key] = (placed[key] || 0) + 1;
-      const off = n > 1 ? (placed[key] - 1 - (n - 1) / 2) * 14 : 0;
-      const px = ((tk.cell[1] + 0.5) / 15) * 100;
-      const py = ((tk.cell[0] + 0.5) / 15) * 100;
-      el.style.left = `calc(${px}% + ${off * 0.6}%)`;
-      el.style.top = `calc(${py}% + ${off * 0.6}%)`;
-      el.style.transform = 'translate(-50%, -50%)';
-      if (tk.state === 'done') el.classList.add('dim');
-      if (colorIdx === curColor.color && st.phase === 'playing') {
-        el.classList.add('active-turn');
-      }
-      if (colorIdx === legalColor && legal.includes(tk.idx)) {
-        el.classList.add('can-move');
-        el.dataset.token = tk.idx;
-      }
-      layer.appendChild(el);
-    }
+  board.querySelectorAll('.yard').forEach((base,slot) => {
+    base.classList.toggle('current', turn && slotFor(turn.color) === slot && st.phase === 'playing');
+  });
+  for (const stack of stacks.values()) {
+    stack.forEach(({pawn,tk,cell,color}, i) => {
+      const canMove = isMyTurn() && st.pending && turn.color === color && st.legal.includes(tk.idx);
+      const columns = Math.ceil(Math.sqrt(stack.length));
+      const rows = Math.ceil(stack.length / columns);
+      const row = Math.floor(i / columns);
+      const column = i % columns;
+      const compact = stack.length > 1;
+      const scale = tk.state === 'done' ? .42 : compact ? 1 / columns : tk.state === 'base' ? 1.5 : .93;
+      const coords = [cell[0]+(row-(rows-1)/2)/columns, cell[1]+(column-(columns-1)/2)/columns];
+      Object.assign(pawn.style,position(coords));
+      pawn.style.setProperty('--size', scale*100/15+'%');
+      pawn.classList.toggle('playable', !!canMove);
+      pawn.classList.toggle('small-piece', scale < .6);
+      pawn.disabled = !canMove;
+      pawn.setAttribute('aria-label', COLOR_NAMES[color]+' pawn '+(tk.idx+1)+', '+tk.state);
+    });
   }
-  const moveSelected = t => {
-    if (!t || !t.classList.contains('can-move')) return;
-    const token = +t.dataset.token;
-    const st2 = S.st;
-    wsSend({ t: 'move', token, as: st2.isLocal ? st2.turn : undefined });
-    Snd.click();
-  };
-  layer.onclick = e => moveSelected(e.target.closest('.tok.can-move'));
-  layer.onkeydown = e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.tok.can-move')) {
-      e.preventDefault();
-      moveSelected(e.target.closest('.tok.can-move'));
-    }
-  };
 }
 
-/* ---------- die ---------- */
+function animateMove(action, prev) {
+  if (!motionAllowed() || !prev.tokens) return;
+  const {color,token} = action;
+  const name = COLORS[color];
+  const before = prev.tokens[name][token];
+  const after = S.st.tokens[name][token];
+  const pawn = document.getElementById(pieceId(color,token));
+  const path = [pawnCell(color,before)];
+  if (before.state === 'track') {
+    const limit = after.state === 'track' ? after.dist : 50;
+    for (let step = before.dist+1; step <= limit; step++) {
+      path.push(TRACK[(STARTS[slotFor(color)] + step) % 52]);
+    }
+  }
+  if (after.state === 'home' || after.state === 'done') {
+    const first = before.state === 'home' ? before.dist*2+2 : 0;
+    const end = after.state === 'done' ? 5 : after.dist*2+1;
+    for (let step = first; step < end; step++) path.push(laneCell(slotFor(color),step));
+  }
+  const frames = path.map(cell => position(cell));
+  frames.push({left:pawn.style.left,top:pawn.style.top});
+  const speed = document.body.dataset.speed === 'Fast' ? .6 : 1;
+  const duration = Math.min(510, Math.max(230,(frames.length-1)*94)) * speed;
+  const delay = prev.pending ? 0 : 230 * speed;
+  pawn.animate(frames,{duration,delay,easing:'ease-in-out',fill:'backwards'});
+  pawn.querySelector('span').animate([{translate:'0 0'},{translate:'0 -28%'},{translate:'0 0'}],
+    {duration:duration/(frames.length-1),iterations:frames.length-1,delay});
+  for (const [other,key] of COLORS.entries()) {
+    for (const old of prev.tokens[key]) {
+      if (old.state !== 'track' || S.st.tokens[key][old.idx].state !== 'base') continue;
+      const captured = document.getElementById(pieceId(other,old.idx));
+      captured.animate([position(old.cell),{left:captured.style.left,top:captured.style.top}],
+        {duration:245,delay:delay+duration-65,fill:'backwards',easing:'ease-out'});
+    }
+  }
+}
 
 function renderDie() {
   const st = S.st;
+  const turn = st.ludoSeats.find(seat => seat.id === st.turn);
   const die = $('#die3d');
-  const dots = die.querySelectorAll('i');
-  const v = st.die || 0;
-  dots.forEach((d, i) => d.classList.toggle('on', DOTS[v] ? DOTS[v].includes(i) : false));
-  const my = isMyTurn();
-  die.classList.toggle('your-turn', my && !st.pending && st.phase === 'playing');
-  const rollBtn = $('#btnRoll');
-  rollBtn.classList.toggle('pulse', my && !st.pending && st.phase === 'playing');
-  rollBtn.disabled = !(my && !st.pending && st.phase === 'playing');
-  rollBtn.innerHTML = iconSVG('dice', 16) + '&nbsp;' + (st.pending ? 'Roll' : 'Roll');
-  const status = $('#dieStatus');
-  if (st.phase === 'over') {
-    status.textContent = st.winner != null ? '🏆 ' + COLOR_NAMES[st.winner] + ' wins!' : 'Game over';
-  } else if (st.pending) {
-    status.textContent = 'You rolled ' + st.die + ' — move a token';
-  } else if (st.die === 6) {
-    status.textContent = 'Rolled 6 — extra roll!';
-  } else if (my) {
-    status.textContent = 'Tap Roll to shake the dice';
-  } else {
-    status.textContent = st.die ? 'Last roll: ' + st.die : 'Waiting for the roll…';
-  }
-  rollBtn.onclick = () => {
-    if (rollBtn.disabled) return;
-    wsSend({ t: 'roll', as: st.isLocal ? st.turn : undefined });
+  const value = st.die || 1;
+  die.querySelectorAll('i').forEach((pip,index) => pip.classList.toggle('on', DOTS[value].includes(index)));
+  die.setAttribute('aria-label', st.die ? 'Rolled '+value : 'Roll die');
+  const roll = $('#btnRoll');
+  roll.disabled = die.disabled = !isMyTurn() || st.pending;
+  roll.onclick = die.onclick = () => {
+    if (roll.disabled) return;
+    roll.disabled = die.disabled = true;
+    wsSend({t:'roll',as:st.isLocal ? st.turn : undefined});
     Snd.click();
   };
+  const choices = $('#pawnChoices');
+  choices.replaceChildren();
+  const picking = st.pending && isMyTurn();
+  roll.hidden = picking;
+  if (picking) {
+    for (const idx of st.legal) {
+      const choice = document.createElement('button');
+      choice.textContent = idx+1;
+      choice.setAttribute('aria-label','Move pawn '+(idx+1));
+      choice.style.setProperty('--paint', HEX[turn.color]);
+      choice.onclick = () => choosePawn(turn.color,idx);
+      choices.append(choice);
+    }
+  }
+  $('#dieStatus').textContent = st.phase === 'over' ? 'Game over' :
+    picking ? 'Choose a pawn' : !isMyTurn() ? 'Waiting for '+turn.name :
+    st.rollsLeft ? 'Extra roll' : turn.inBase === 4 ? 'Roll a 6 to start' : COLOR_NAMES[turn.color]+' to play';
 }
 
-function rollDieAnim(v) {
-  const die = $('#die3d');
-  die.classList.remove('rolling');
-  void die.offsetWidth;
-  die.classList.add('rolling');
-  // tumble 3D cube for the shake, then settle and light the right face
-  setTimeout(() => {
-    die.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', DOTS[v] ? DOTS[v].includes(i) : false));
-    die.classList.add('landed');
-    setTimeout(() => {
-      die.classList.remove('rolling');
-      setTimeout(() => die.classList.remove('landed'), 500);
-    }, 750);
-  }, 650);
+function rollDieAnim() {
+  if (!motionAllowed()) return;
+  $('#die3d').animate([
+    {transform:'translateY(0) rotate(0deg)'},
+    {transform:'translateY(-10px) rotate(165deg) scale(1.06)'},
+    {transform:'translateY(2px) rotate(342deg)'},
+    {transform:'translateY(0) rotate(360deg)'}
+  ],{duration:document.body.dataset.speed === 'Fast' ? 210 : 350,easing:'ease-out'});
 }
 
-/* ---------- feed / panel / winner ---------- */
 
 function renderFeed() {
   const feed = $('#feedStrip');
@@ -756,25 +676,6 @@ function renderWinner() {
 
 /* ---------------- board sizing ---------------- */
 
-function fitBoard() {
-  const wrap = $('#boardWrap');
-  const board = $('#board');
-  if (!wrap || !board) return;
-  const num = value => parseFloat(value) || 0;
-  const wrapStyle = getComputedStyle(wrap);
-  const boardStyle = getComputedStyle(board);
-  const width = Math.max(200, wrap.clientWidth - num(wrapStyle.paddingLeft) - num(wrapStyle.paddingRight));
-  const height = Math.max(320, window.innerHeight - 210);
-  const extrasX = num(boardStyle.paddingLeft) + num(boardStyle.paddingRight) +
-    num(boardStyle.columnGap) * 14 + num(boardStyle.borderLeftWidth) + num(boardStyle.borderRightWidth);
-  const extrasY = num(boardStyle.paddingTop) + num(boardStyle.paddingBottom) +
-    num(boardStyle.rowGap) * 14 + num(boardStyle.borderTopWidth) + num(boardStyle.borderBottomWidth);
-  const cell = Math.max(18, Math.min(56, Math.floor(Math.min((width - extrasX) / 15, (height - extrasY) / 15))));
-  document.documentElement.style.setProperty('--cell', cell + 'px');
-}
-
-/* ---------------- misc ---------------- */
-
 function toast(msg, isErr) {
   const t = document.createElement('div');
   t.className = 'toast' + (isErr ? ' err' : '');
@@ -817,28 +718,6 @@ function confetti() {
     el.style.animationDelay = (Math.random() * 0.8) + 's';
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 5600);
-  }
-}
-
-/* ---------------- mini board art (first page) ---------------- */
-
-function buildMiniBoard() {
-  const board = $('#miniBoard');
-  if (!board) return;
-  for (let r = 0; r < 15; r++) {
-    for (let c = 0; c < 15; c++) {
-      const el = document.createElement('i');
-      const type = cellType(r, c);
-      if (type.t === 'home' || type.t === 'col') {
-        el.classList.add('home-' + SLOT_COLORS[type.color][0]);
-      } else if (type.t === 'track') {
-        if (type.isStart) { el.classList.add('start'); el.style.setProperty('--c', SLOT_HEX[type.startColor]); }
-        else el.classList.add('track');
-      } else if (type.t === 'center') {
-        el.classList.add('track');
-      }
-      board.appendChild(el);
-    }
   }
 }
 
@@ -930,8 +809,6 @@ function wire() {
     b.title = TAB_NAMES[b.dataset.tab] || '';
     b.onclick = () => setTab(b.dataset.tab);
   });
-  window.addEventListener('resize', fitBoard);
-  window.addEventListener('orientationchange', () => setTimeout(fitBoard, 300));
 }
 
 function buildHsNames() {
@@ -959,9 +836,7 @@ function buildHsNames() {
 
 (function boot() {
   wire();
-  buildMiniBoard();
   mountIcons();
-  fitBoard();
   connect();
   const unlock = () => { Snd.unlock(); document.removeEventListener('pointerdown', unlock); document.removeEventListener('keydown', unlock); };
   document.addEventListener('pointerdown', unlock);

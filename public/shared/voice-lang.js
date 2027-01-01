@@ -85,13 +85,13 @@
     // bottom of the page content
     new MutationObserver(function () {
       var bar = document.querySelector('.pg-lang-bar');
-      if (bar && bar.nextElementSibling) document.body.appendChild(bar);
+      if (bar && bar.parentElement === document.body && bar.nextElementSibling) document.body.appendChild(bar);
     }).observe(document.body, { childList: true });
   }
 
   function mount() {
     var existing = document.querySelector('.pg-lang-bar');
-    if (existing) { document.body.appendChild(existing); armObserver(); return; } // keep at page bottom
+    if (existing) { armObserver(); return; }
     var style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);

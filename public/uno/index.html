@@ -18,11 +18,16 @@
 <meta name="apple-mobile-web-app-title" content="Perfect Games">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/uno/style.css?v=27">
-<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"></head>
-<body data-game="uno">
+<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"><link rel="stylesheet" href="/shared/arcade.css">
+<script src="/shared/arcade.js"></script>
+<link rel="stylesheet" href="/shared/tables.css">
+<link rel="stylesheet" href="/shared/play.css">
+<script defer src="/shared/play.js"></script>
+</head>
+<body data-arcade="uno" data-game="uno">
 
 <header id="topbar" class="pg-app-header">
-  <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"></a>
+  <a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect<span class="brand-games">Games</span></span></a>
   <div class="top-actions">
     <button id="btnInstall" class="ghost icon-btn hidden" title="Install app" data-icon="install"></button>
     <button id="btnHome" class="ghost icon-btn" title="Back to menu" data-icon="home"></button>
@@ -38,9 +43,9 @@
   <!-- ============ MODE SELECT ============ -->
   <section id="modeView" class="view">
     <div class="mode-hero">
+      <div class="arc-info">
       <figure class="mode-cover uno-cover poster-wrap"><img src="/images/uno-poster.webp?v=2" srcset="/images/uno-poster-sm.webp?v=2 480w, /images/uno-poster.webp?v=2 960w" sizes="(max-width: 600px) 94vw, 720px" alt="UNO logo and classic colored action cards" loading="eager" fetchpriority="high" decoding="async"><span class="poster-brand-cover" aria-hidden="true"><img src="/images/perfectgames-symbol.webp?v=4" alt="" loading="lazy" decoding="async"></span></figure>
-      <div class="mode-eyebrow"><img class="brand-glyph" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true" style="width:16px;height:16px;object-fit:contain;vertical-align:middle"> PERFECT GAMES PRESENTS</div>
-      <h1 class="mode-title">UNO</h1>
+      <h1 class="arc-title">UNO</h1><p class="arc-tag">Last card. Loudest voice.</p>
       <p class="mode-sub">The fast card game of <b>colors &amp; numbers</b>. Match the discard pile, drop <b>Skips, Reverses, +2s</b> and nail your <b>UNO!</b> call.</p>
       <div class="mode-pills">
         <span class="pill" id="pillCards"><span data-icon="cards" data-size="14"></span>108 cards</span>
@@ -48,15 +53,15 @@
         <span class="pill"><span data-icon="zap" data-size="14"></span>Fast rounds</span>
         <span class="pill"><span data-icon="bot" data-size="14"></span>Smart bots</span>
       </div>
-
-      <div id="savedSeatCard" class="saved-seat-card hidden"><div><strong>Saved game on this device</strong><p>Rejoin as <b data-saved-name></b> · Room <b data-saved-room></b></p><small>Seat access is stored in this browser. Avoid shared devices.</small></div><div class="saved-seat-actions"><button type="button" data-saved-restore>Rejoin</button><button type="button" data-saved-forget>Forget</button></div></div><div class="name-row">
+      </div>
+      <div class="arc-setup"><div id="savedSeatCard" class="saved-seat-card hidden"><div><strong>Saved game on this device</strong><p>Rejoin as <b data-saved-name></b> · Room <b data-saved-room></b></p><small>Seat access is stored in this browser. Avoid shared devices.</small></div><div class="saved-seat-actions"><button type="button" data-saved-restore>Rejoin</button><button type="button" data-saved-forget>Forget</button></div></div><div class="name-row">
         <label for="modeName">Your name</label>
         <input id="modeName" maxlength="16" placeholder="What should we call you?" autocomplete="off">
         <button id="diceName" class="ghost icon-btn" title="Random name" data-icon="dice"></button>
       </div>
 
-      <div class="variant-picker" id="variantPicker">
-        <div class="variant-label">Choose your UNO version</div>
+      <details class="variant-picker" id="variantPicker">
+        <summary>UNO version · <span id="currentVariant">Classic</span></summary>
         <div class="variant-grid" id="variantGrid">
           <button type="button" class="variant-card on" data-variant="classic"><span class="vc-name">Classic</span><span class="vc-sub">The original</span></button>
           <button type="button" class="variant-card" data-variant="flip"><span class="vc-name">Flip!</span><span class="vc-sub">Dark side deck</span></button>
@@ -70,7 +75,7 @@
         </div>
         <p class="variant-desc" id="variantDesc">Classic UNO — match colour and number, shout UNO!</p>
         <button type="button" id="btnHomeRules" class="ghost rules-btn"><span data-icon="book" data-size="15"></span>&nbsp;Read the official <b id="rulesVariantName">Classic</b> rules</button>
-      </div>
+      </details>
 
       <div class="mode-cards">
         <button class="mode-card bots" id="btnBots">
@@ -95,6 +100,7 @@
       </div>
 
       <p class="mode-foot">No downloads · nothing stored · rooms vanish when you leave</p>
+      </div>
     </div>
   </section>
 

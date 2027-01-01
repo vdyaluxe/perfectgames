@@ -1,0 +1,321 @@
+/* The frame is outside the grid, so pieces and squares use the same origin. */
+body[data-arcade=ludo] #gameView {
+  max-width:1200px;
+  margin:auto;
+  padding:12px 18px;
+}
+#gameView #boardCol { min-width:0; width:100% }
+#gameView #boardWrap {
+  display:block;
+  box-sizing:border-box;
+  width:min(100%,max(300px,calc(100dvh - 298px)),720px);
+  padding:clamp(5px,.75vw,10px);
+  background:linear-gradient(155deg,#ecf3ff,#9da4c6 65%,#dce1f1);
+  box-shadow:0 5px #7b83a5,0 12px 30px #0304144d;
+  border:0;
+  border-radius:18px;
+  margin:auto;
+}
+#boardWrap #board {
+  width:100%;
+  height:auto;
+  aspect-ratio:1;
+  display:grid;
+  grid-template:repeat(15,1fr)/repeat(15,1fr);
+  background:#f8fafc;
+  container-type:inline-size;
+  position:relative;
+  gap:0;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:11px;
+  overflow:hidden;
+  box-shadow:none;
+}
+#board .yard {
+  display:grid;
+  place-items:center;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--paint) 86%,white),var(--paint));
+  box-shadow:inset 0 0 0 1px #0002;
+}
+#board .yard > div {
+  display:grid;
+  width:84%;
+  height:84%;
+  grid-template:repeat(2,1fr)/repeat(2,1fr);
+  place-items:center;
+  background:#fcfbf7;
+  border-radius:13%;
+  box-shadow:0 0 0 1px #10132633, inset 0 2px 4px #21273924;
+}
+#board .yard.current > div { box-shadow:0 0 0 .85cqw #ffffff8f,0 0 8px white }
+.yard i {
+  width:79%;
+  height:79%;
+  border-radius:100%;
+  box-shadow:inset 0 2px 5px #12132940;
+  background:color-mix(in srgb,var(--paint) 24%,#fff);
+  border:1px solid var(--paint);
+}
+#board :is(.track-square,.lane) {
+  display:grid;
+  place-items:center;
+  font:800 4cqw/1 var(--arc-display);
+  color:#67758b;
+  border:solid #a1a5b9;
+  border-width:0 1px 1px 0;
+  background:linear-gradient(#fff,#f1f3fa);
+}
+#board .lane,#board .launch-square {
+  background:linear-gradient(150deg,color-mix(in srgb,var(--paint) 77%,white),var(--paint));
+  border-color:#16193355;
+  color:white;
+}
+#board .lane { font:700 4.2cqw/1 Arial; color:#fff9 }
+#board .finish {
+  grid-area:7/7/10/10;
+  background:conic-gradient(from -45deg,#ecb82a 25%,#3182ce 0 50%,#e53e3e 0 75%,#38a169 0);
+  display:grid;
+  place-items:center;
+}
+.finish::after { content:'★'; color:white; font-size:6cqw; line-height:1; text-shadow:0 1px 4px #0004 }
+#board .pawn {
+  position:absolute;
+  isolation:isolate;
+  transform:translate(-50%,-50%);
+  width:var(--size);
+  height:var(--size);
+  background:none;
+  padding:0;
+  margin:0;
+  box-shadow:none;
+  border:0;
+  opacity:1;
+  cursor:default;
+  pointer-events:none;
+  z-index:2;
+  touch-action:manipulation;
+  container-type:inline-size;
+}
+#board .pawn[hidden],#dieBar #btnRoll[hidden],#pawnChoices:empty { display:none }
+#board .pawn span {
+  position:absolute;
+  inset:6% 9% 0;
+  display:grid;
+  place-items:center;
+  color:white;
+  font:800 36cqw/1 var(--arc-display);
+  padding-bottom:22%;
+  text-shadow:0 1px 2px #0009;
+  filter:drop-shadow(0 1.5px 1px #15152f66);
+}
+.pawn span::before,.pawn span::after {
+  position:absolute;
+  content:"";
+  z-index:-1;
+  background:radial-gradient(circle at 32% 16%,#fffb,transparent 22%),linear-gradient(100deg,var(--paint),color-mix(in srgb,var(--paint) 74%,white) 30%,var(--paint) 60%,color-mix(in srgb,var(--paint) 52%,black));
+  box-shadow:inset 0 -2px 2px #0004,inset 0 0 0 1px #fff6;
+}
+.pawn span::before { inset:27% 0 0; clip-path:polygon(29% 0,71% 0,89% 62%,100% 70%,100% 100%,0 100%,0 70%,11% 62%); border-radius:0 0 35% 35% }
+.pawn span::after { inset:0 11% auto; aspect-ratio:1; border-radius:50% }
+#board .pawn.small-piece span { color:transparent; text-shadow:none }
+#board .pawn.playable { cursor:pointer; pointer-events:auto; z-index:4 }
+.pawn.playable::before {
+  content:"";
+  position:absolute;
+  inset:-9%;
+  border-radius:50%;
+  background:#fff7;
+  border:2px solid white;
+  box-shadow:0 0 0 2px #301956,0 0 12px #fff;
+  animation:invite 1.3s ease-in-out infinite alternate;
+}
+@keyframes invite { to { scale:1.09; box-shadow:0 0 0 2px #492993,0 0 15px #6633ff } }
+#board .pawn.playable:hover span { translate:0 -9% }
+#gameView #dieBar {
+  margin:15px auto 0;
+  max-width:640px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:12px 16px;
+  background:#202641;
+  border:1px solid #fff2;
+  box-shadow:none;
+  border-radius:16px;
+}
+#die3d {
+  width:50px;
+  height:50px;
+  flex:none;
+  padding:7px;
+  display:grid;
+  grid-template:repeat(3,1fr)/repeat(3,1fr);
+  gap:3px;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff,#edf0ff);
+  box-shadow:0 4px #aeb1ce,0 7px 10px #10102166;
+  opacity:1;
+  margin-bottom:4px;
+  border:1px solid white;
+}
+#die3d i.on { background:#20243c; border-radius:100%; box-shadow:inset 0 1px 2px #10102199 }
+#gameView .die-ctrls { flex:1; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:10px }
+#gameView #dieStatus { color:#e0e3f7; font:650 14px/1.2 var(--arc-font); overflow-wrap:anywhere }
+#gameView #btnRoll { min-width:116px; height:46px; padding:0 18px; animation:none }
+#gameView #btnRoll:disabled { filter:grayscale(.6); opacity:.64 }
+#gameView #btnRoll::after,#gameView #btnRoll::before { content:none }
+#pawnChoices { display:flex; gap:6px; order:1 }
+#pawnChoices button {
+  width:40px;
+  height:42px;
+  border:1px solid #ffffff60;
+  border-radius:12px;
+  background:color-mix(in srgb,var(--paint),#000 16%);
+  color:white;
+  font:800 18px var(--arc-display);
+  cursor:pointer;
+}
+#gameView #turnBanner { border-color:color-mix(in srgb,var(--turn) 75%,white); padding:8px; margin-bottom:8px }
+#gameView #turnBanner::before { content:""; display:inline-block; width:12px; height:12px; margin-right:9px; background:var(--turn); border-radius:50% }
+#gameView #playerStrip { margin:0 auto 10px }
+#gameView #feedStrip { display:none }
+@media(max-width:600px) {
+  body[data-arcade=ludo] #gameView #playerStrip .player-pill {
+    display:flex;
+    flex:1 1 0;
+    justify-content:center;
+    min-width:0;
+    gap:4px;
+    padding:6px 3px;
+  }
+  #gameView #playerStrip .player-pill > span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #gameView #playerStrip .pmeter { display:none }
+  #gameView #playerStrip .pmeter:has(.on) { display:flex }
+  #gameView #playerStrip .pmeter i:not(.on) { display:none }
+  #gameView #dieBar { gap:10px; padding:10px }
+  #gameView #dieStatus { font-size:12px }
+  #gameView .die-ctrls:has(#pawnChoices:not(:empty)) { flex-wrap:wrap; gap:4px; justify-content:center }
+  #gameView #boardWrap { width:min(100%,max(278px,calc(100dvh - 264px))) }
+}
+@media(orientation:landscape) and (max-height:600px) {
+  body[data-arcade=ludo] #gameView { padding:3px 8px!important }
+  body[data-arcade=ludo] #gameLayout { grid-template-columns:minmax(0,1fr) minmax(180px,30%)!important }
+  #gameView #boardCol { display:flex; align-items:center; gap:10px }
+  #gameView #boardWrap { width:min(calc(100% - 140px),calc(100dvh - 156px)); flex:none }
+  #gameView #dieBar,#gameView .die-ctrls { flex-direction:column; gap:8px; margin:0; padding:5px }
+  #gameView #dieBar { flex:1 }
+  #pawnChoices { flex-wrap:wrap; justify-content:center; max-width:96px }
+}
+
+
+body[data-arcade=ludo] {
+  --team-red:#e53e3e;
+  --team-green:#38a169;
+  --team-yellow:#dd9b16;
+  --team-blue:#3182ce;
+  --team-track:#f8fafc;
+  --team-frame:#9da4c6;
+  --team-die:#fff;
+}
+#gameView #boardWrap {
+  background:linear-gradient(130deg,#ffffff59,transparent 60%),var(--team-frame);
+  box-shadow:0 4px color-mix(in srgb,var(--team-frame),black 24%),0 12px 26px #06092042;
+}
+#board .finish { background:conic-gradient(from -45deg,var(--team-yellow) 25%,var(--team-blue) 0 50%,var(--team-red) 0 75%,var(--team-green) 0) }
+#board .track-square:not(.launch-square) {
+  color:var(--track-ink);
+  background:linear-gradient(#ffffff0c,#11153309),var(--team-track);
+  border-color:color-mix(in srgb,var(--track-ink) 40%,var(--team-track));
+}
+#board .safe::before { content:'★' }
+[data-marker="◆"] #board .safe::before { content:'◆' }
+[data-marker="✦"] #board .safe::before { content:'✦' }
+#gameView #die3d { background:linear-gradient(135deg,#ffffff40,transparent),var(--team-die) }
+#gameView #die3d i.on { background:var(--pip) }
+body.plain-pieces #board .pawn span { color:transparent; text-shadow:none }
+body:is([data-piece=Disc],[data-piece=Gem]) #board .pawn span {
+  inset:6%;
+  padding:0;
+  border-radius:50%;
+  background:linear-gradient(145deg,#fff5,transparent 50%,#0004),var(--paint);
+  box-shadow:inset 0 0 0 1px #fff9,inset 0 0 0 4cqw #0002,0 2px 2px #0005;
+}
+body:is([data-piece=Disc],[data-piece=Gem]) #board .pawn span::before,
+body:is([data-piece=Disc],[data-piece=Gem]) #board .pawn span::after { display:none }
+body[data-piece=Gem] #board .pawn span { border-radius:26%; clip-path:polygon(50% 0,100% 28%,100% 75%,50% 100%,0 75%,0 28%) }
+body[data-speed=Off] #board .pawn.playable::before { animation:none }
+body[data-arcade=ludo] .board-style-button {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:4px auto 8px;
+  background:#222942;
+  color:#fff;
+  padding:7px 13px;
+  border:1px solid #56617c;
+  border-radius:30px;
+  font:650 13px var(--arc-font);
+  cursor:pointer;
+}
+.board-style-button::before,.style-presets button::before {
+  display:block;
+  content:'';
+  width:19px;
+  height:19px;
+  border-radius:50%;
+  background:var(--swatch,conic-gradient(var(--team-red) 25%,var(--team-green) 0 50%,var(--team-yellow) 0 75%,var(--team-blue) 0));
+}
+.board-settings {
+  background:#151c31;
+  color:#f6f8ff;
+  width:min(94vw,430px);
+  max-height:92dvh;
+  padding:18px;
+  border:1px solid #414c6b;
+  border-radius:22px;
+  box-shadow:0 20px 80px #0006;
+  font:600 14px var(--arc-font);
+}
+.board-settings::backdrop { background:#05092393 }
+.board-settings :is(header,footer,form>label) {
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  padding:6px 0; background:none; position:static; margin:0;
+}
+.board-settings h2 { margin:0; font:750 24px var(--arc-display) }
+.board-settings :is(button,select) {
+  cursor:pointer; border-radius:11px; color:white; background:#242f49;
+  padding:9px 12px; border:1px solid #42506b; font:inherit;
+}
+.board-settings .done,.board-settings button[aria-pressed=true] { background:var(--arc-btn); border-color:#cbc2ff }
+.style-presets { display:flex; gap:6px; flex-wrap:wrap; margin-block:12px }
+.style-presets button { display:flex; align-items:center; gap:6px; font-size:12px }
+.style-colors { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:15px 0 }
+.style-colors label { display:grid; text-align:center; font-size:12px; gap:4px }
+.style-colors input { width:100%; height:36px; padding:1px; border-radius:8px; cursor:pointer }
+.board-settings input[type=checkbox] { width:22px; height:22px }
+@media(orientation:landscape) and (max-height:560px) {
+  body[data-arcade=ludo] #gameView .board-style-button { float:right; margin:0 0 3px 6px }
+  body[data-arcade=ludo] #gameView #gameLayout { clear:both }
+}
+
+.style-preview {
+  display:flex;
+  justify-content:space-evenly;
+  align-items:center;
+  height:65px;
+  background:var(--team-track);
+  border:5px solid var(--team-frame);
+  border-radius:15px;
+  margin-top:8px;
+}
+.style-preview i { width:30px; height:30px; border-radius:50%; background:radial-gradient(circle at 32% 20%,#fff9,transparent 28%),var(--piece); box-shadow:inset 0 -4px #0003,0 3px 4px #0002 }
+.style-preview i:nth-child(1) { --piece:var(--team-red) }
+.style-preview i:nth-child(2) { --piece:var(--team-green) }
+.style-preview i:nth-child(3) { --piece:var(--team-yellow) }
+.style-preview i:nth-child(4) { --piece:var(--team-blue) }
+[data-piece=Gem] .style-preview i { transform:rotate(45deg); border-radius:7px }
+[data-piece=Pawn] .style-preview i { border-radius:50% 50% 35% 35%; box-shadow:0 6px var(--piece),inset 0 -4px #0002 }
+.style-preview b { font:32px/1 Arial; padding:1px 4px; border-radius:7px; color:var(--pip); background:var(--team-die); box-shadow:0 2px 6px #0004 }
+.board-settings { margin:auto }

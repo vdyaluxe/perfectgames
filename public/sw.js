@@ -14,13 +14,28 @@
  * ever sees http(s) requests, so realtime play is unaffected.
  * ============================================================ */
 
-const CACHE_VERSION = 'pg-v69';
+const CACHE_VERSION = 'pg-v73';
 const OFFLINE_URL = '/offline.html';
 
 // Small shell so the hub + offline page can render without a network hit.
 const PRECACHE_URLS = [
   '/',
   '/offline.html',
+  '/lobby.css',
+  '/shared/arcade.css',
+  '/shared/tables.css',
+  '/shared/play.css',
+  '/shared/play.js',
+  '/ludo/themes.js',
+  '/ludo/board.css',
+  '/shared/arcade.js',
+  '/shared/arcade-icons.svg',
+  '/shared/outfit.woff2',
+  '/shared/dm-sans.woff2',
+  '/images/tabletop.webp',
+  '/images/perfectgames-symbol.webp?v=4',
+  ...['sequence', 'phase10', 'codenames', 'uno', 'skipbo', 'ludo', 'monopolydeal', 'ttt']
+    .map(game => '/images/' + game + '-studio.webp'),
   '/manifest.webmanifest',
   '/shared/icons.js',
   '/shared/responsive-header.css',

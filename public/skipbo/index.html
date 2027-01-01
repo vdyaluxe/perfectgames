@@ -5,17 +5,24 @@
   <meta name="description" content="Play Skip-Bo with friends or bots. Build shared sequences from 1 to 12 and empty your Stock pile first.">
   <meta name="theme-color" content="#0b421d"><title>Skip-Bo · Perfect Games</title><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=4"><link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=4"><link rel="shortcut icon" href="/favicon.ico?v=4"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4">
   <link rel="stylesheet" href="/skipbo/style.css?v=5">
-<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"></head>
-<body data-game="skipbo">
-<header class="topbar pg-app-header"><a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"></a><div class="top-actions"><a class="tool-btn icon-btn" href="/" title="Back to menu" aria-label="Back to menu" data-icon="home"></a><button id="soundBtn" class="tool-btn icon-btn" aria-pressed="true" title="Sound effects on" aria-label="Toggle sound" data-icon="sound"></button><button id="voiceBtn" class="tool-btn icon-btn" aria-pressed="true" title="Voice announcements on" aria-label="Toggle voice announcements" data-icon="voice"></button><button id="rulesBtn" class="quiet">Rules</button><button id="leaveBtn" class="quiet hidden">Leave</button></div></header>
+<link rel="stylesheet" href="/shared/responsive-header.css?v=9"><link rel="stylesheet" href="/shared/landscape.css?v=3"><link rel="stylesheet" href="/shared/game-call.css?v=2"><link rel="stylesheet" href="/shared/poster-brand.css?v=2"><link rel="stylesheet" href="/shared/seat-tools.css?v=1"><link rel="stylesheet" href="/shared/arcade.css">
+<script src="/shared/arcade.js"></script>
+<link rel="stylesheet" href="/shared/tables.css">
+<link rel="stylesheet" href="/shared/play.css">
+<script defer src="/shared/play.js"></script>
+</head>
+<body data-arcade="skipbo" data-game="skipbo">
+<header class="topbar pg-app-header"><a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect<span class="brand-games">Games</span></span></a><div class="top-actions"><a class="tool-btn icon-btn" href="/" title="Back to menu" aria-label="Back to menu" data-icon="home"></a><button id="soundBtn" class="tool-btn icon-btn" aria-pressed="true" title="Sound effects on" aria-label="Toggle sound" data-icon="sound"></button><button id="voiceBtn" class="tool-btn icon-btn" aria-pressed="true" title="Voice announcements on" aria-label="Toggle voice announcements" data-icon="voice"></button><button id="rulesBtn" class="quiet">Rules</button><button id="leaveBtn" class="quiet hidden">Leave</button></div></header>
 <main>
   <section id="homeView" class="view">
     <div class="hero">
+      <div class="arc-info">
       <div class="poster-wrap poster-brand-wrap poster-brand-wrap--wide"><img class="hero-art" src="/images/skipbo-poster.webp?v=2" srcset="/images/skipbo-poster-sm.webp?v=2 480w, /images/skipbo-poster.webp?v=2 960w" sizes="(max-width: 600px) 94vw, 720px" alt="Skip-Bo logo and a fan of numbered Skip-Bo cards" loading="eager" decoding="async" fetchpriority="high"><span class="poster-brand-cover" aria-hidden="true"><img src="/images/perfectgames-symbol.webp?v=4" alt="" loading="lazy" decoding="async"></span></div>
-      <p class="eyebrow">CLASSIC SEQUENCE CARD GAME</p><h1>SKIP-BO</h1>
+      <h1 class="arc-title">Skip-Bo</h1><p class="arc-tag">Count up. Clear your pile.</p>
       <p class="lede">Be first to empty your <b>Stock pile</b>. Play numbered cards in order on shared building piles, use Skip-Bo wilds, and keep the sequence moving.</p>
       <div class="quick-facts"><span>🂠 162-card deck</span><span>👥 2–6 players</span><span>🔢 Build 1 to 12</span><span>🤖 Play bots or friends</span></div>
-      <div id="savedSeatCard" class="saved-seat-card hidden"><div><strong>Saved game on this device</strong><p>Rejoin as <b data-saved-name></b> · Room <b data-saved-room></b></p><small>Seat access is stored in this browser. Avoid shared devices.</small></div><div class="saved-seat-actions"><button type="button" data-saved-restore>Rejoin</button><button type="button" data-saved-forget>Forget</button></div></div><label class="name-label" for="playerName">Your name</label><input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Name">
+      </div>
+      <div class="arc-setup"><div id="savedSeatCard" class="saved-seat-card hidden"><div><strong>Saved game on this device</strong><p>Rejoin as <b data-saved-name></b> · Room <b data-saved-room></b></p><small>Seat access is stored in this browser. Avoid shared devices.</small></div><div class="saved-seat-actions"><button type="button" data-saved-restore>Rejoin</button><button type="button" data-saved-forget>Forget</button></div></div><label class="name-label" for="playerName">Your name</label><input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Name">
       <div class="options">
         <label>Stock pile <select id="stockMode"><option value="standard">Standard (30 / 20 cards)</option><option value="10">Quick game (10 cards)</option></select></label>
         <label class="check"><input id="pointsMode" type="checkbox"> Points race to 500</label>
@@ -29,6 +36,7 @@
       <div id="hotseatSetup" class="hotseat-setup hidden"><label>Players <select id="hsCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><div id="hsNames" class="hs-names"></div><div class="hs-actions"><button id="startHotseat" class="primary">Start pass-and-play</button><button id="cancelHotseat" class="secondary">Cancel</button></div></div>
       <div class="join-row"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="joinBtn" class="secondary">Join room</button></div>
       <p class="footnote">No account · no downloads · rooms are temporary</p>
+      </div>
     </div>
   </section>
   <section id="lobbyView" class="view hidden">
