@@ -539,7 +539,8 @@ function buildMini() {
 
 function wire() {
   $('#btnBots').onclick = () => { $('#botModal').classList.remove('hidden'); };
-  $('#btnFriends').onclick = () => { $('#friendsModal').classList.remove('hidden'); };
+  $('#btnFriends').onclick = () => $('#btnDevices').click();
+  $('#localTable').onclick = () => $('#btnSame').click();
   $('#diceName').onclick = () => { $('#modeName').value = guessName(); };
   $('#btnHome').onclick = leaveToMenu;
   $('#btnSame').onclick = () => { $('#friendsModal').classList.add('hidden'); buildHsNames(); $('#hotseatModal').classList.remove('hidden'); };

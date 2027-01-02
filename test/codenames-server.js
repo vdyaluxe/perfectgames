@@ -14,5 +14,32 @@ function freePort(){return new Promise((resolve,reject)=>{const s=http.createSer
  const generatedFluent=await new Promise((resolve,reject)=>{http.get({host:'127.0.0.1',port,path:'/codenames/generated-words?difficulty=fluent'},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>resolve({status:r.statusCode,body:d}))}).on('error',reject)});assert.equal(generatedFluent.status,200);const fluentData=JSON.parse(generatedFluent.body);assert.equal(fluentData.difficulty,'fluent');assert(fluentData.words.length>=25&&fluentData.words.every(w=>w.length>=8),'fluent fallback pack uses only long, harder words');
  const duetHost=await connect();duetHost.send(JSON.stringify({t:'create',game:'codenames',name:'Duet A',token:'cn-dueta',options:{variant:'duet'}}));const duetLobby=await waitMessage(duetHost,m=>m.t==='state'&&m.phase==='lobby'&&m.gameOptions.variant==='duet');const duetGuest=await connect();const dhUpdate=waitMessage(duetHost,m=>m.t==='state'&&m.phase==='lobby'&&m.seats.length===2),dgUpdate=waitMessage(duetGuest,m=>m.t==='state'&&m.phase==='lobby'&&m.seats.length===2);duetGuest.send(JSON.stringify({t:'join',room:duetLobby.code,name:'Duet B',token:'cn-duetb'}));await Promise.all([dhUpdate,dgUpdate]);const dStartHost=waitMessage(duetHost,m=>m.t==='state'&&m.phase==='clue'&&m.variant==='duet'),dStartGuest=waitMessage(duetGuest,m=>m.t==='state'&&m.phase==='clue'&&m.variant==='duet');duetHost.send(JSON.stringify({t:'start'}));const [dhs,dgs]=await Promise.all([dStartHost,dStartGuest]);assert.equal(dhs.key.length,25);assert.equal(dgs.key.length,25);assert.notDeepEqual(dhs.key,dgs.key,'Duet partners see distinct private key cards');assert.notEqual(dhs.side,dgs.side);
  const a=await connect();a.send(JSON.stringify({t:'create',game:'codenames',name:'Red Spy',token:'cn-a',options:{variant:'classic'}}));const lobby=await waitMessage(a,m=>m.t==='state'&&m.phase==='lobby'&&m.gameType==='codenames');const other=[];for(let i=0;i<3;i++){const ws=await connect();other.push(ws);const hostUpdate=waitMessage(a,m=>m.t==='state'&&m.phase==='lobby'&&m.seats.length===i+2);ws.send(JSON.stringify({t:'join',room:lobby.code,name:`Player ${i+2}`,token:`cn-${i+2}`}));await hostUpdate}const startA=waitMessage(a,m=>m.t==='state'&&m.phase==='clue'),startSpy2=waitMessage(other[1],m=>m.t==='state'&&m.phase==='clue'),startOperative=waitMessage(other[0],m=>m.t==='state'&&m.phase==='clue');a.send(JSON.stringify({t:'start'}));const [hostState,secondSpy]=await Promise.all([startA,startSpy2]);assert.equal(hostState.key.length,25);assert.equal(secondSpy.key.length,25);const operative=await startOperative;assert.equal(operative.key,null,'operative never receives its team key');assert.equal(hostState.codenamesSeats.find(s=>s.id===hostState.you).role,'spymaster');
- console.log('Codenames server route, solo Classic/Duet bots, room setup, and private team keys passed.');
+ const host = await connect();
+ function update(message, predicate) {
+   const state = waitMessage(host, m => m.t === 'state' && m.phase === 'lobby' && predicate(m));
+   host.send(JSON.stringify(message));
+   return state;
+ }
+ const customLobby = await update({t:'create',game:'codenames',name:'Custom Host'}, m => m.seats.length === 1);
+ const hostSeat = state => state.seats.find(s => s.id === customLobby.you);
+ await update({t:'setTeam',team:'blue'}, m => hostSeat(m).codenamesTeam === 'blue');
+ await update({t:'setRole',role:'operative'}, m => hostSeat(m).codenamesRole === 'operative');
+ const withBot = await update({t:'addBot'}, m => m.seats.length === 2);
+ assert.equal(hostSeat(withBot).codenamesTeam,'blue');
+ assert.equal(hostSeat(withBot).codenamesRole,'operative');
+ const bot = withBot.seats.find(s => s.isBot);
+ await update({t:'setTeam',seatId:bot.id,team:'blue'}, m => m.seats.find(s => s.id === bot.id).codenamesTeam === 'blue');
+ await update({t:'setRole',seatId:bot.id,role:'operative'}, m => m.seats.find(s => s.id === bot.id).codenamesRole === 'operative');
+ const guest = await connect();
+ const joined = waitMessage(host,m => m.t === 'state' && m.seats.length === 3);
+ guest.send(JSON.stringify({t:'join',room:customLobby.code,name:'Guest'}));
+ const guestState = await joined;
+ assert.equal(guestState.seats.find(s => s.id === bot.id).codenamesTeam,'blue');
+ assert.equal(guestState.seats.find(s => s.id === bot.id).codenamesRole,'operative');
+ const guestId = guestState.seats.find(s => s.name === 'Guest').id;
+ await update({t:'setTeam',seatId:guestId,team:'blue'}, m => m.seats.find(s => s.id === guestId).codenamesTeam === 'blue');
+ const removed = await update({t:'removeSeat',seatId:bot.id}, m => m.seats.length === 2);
+ assert.equal(hostSeat(removed).codenamesRole,'operative');
+ assert.equal(removed.seats.find(s => s.id === guestId).codenamesTeam,'blue');
+ console.log('Codenames lobby team and role changes survive bot additions, joins, and removals.');
  }finally{for(const ws of sockets)try{ws.close()}catch{}proc.kill('SIGTERM');await Promise.race([new Promise(r=>proc.once('exit',r)),delay(1000)])}})().catch(e=>{console.error(e);process.exitCode=1});

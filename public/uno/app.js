@@ -501,25 +501,9 @@ function animatePlayToDiscard(el) {
   if (document.documentElement.dataset.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const dc = $('#discardCard');
   if (!dc) return;
-  const r = el.getBoundingClientRect();
-  const dr = dc.getBoundingClientRect();
-  const clone = el.cloneNode(true);
-  clone.classList.remove('playable', 'just-drawn');
-  clone.classList.add('fly-clone');
-  document.body.appendChild(clone);
-  clone.style.left = r.left + 'px';
-  clone.style.top = r.top + 'px';
-  clone.style.width = r.width + 'px';
-  clone.style.height = r.height + 'px';
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      clone.style.transform = 'translate(' +
-        (dr.left + dr.width / 2 - r.left - r.width / 2) + 'px, ' +
-        (dr.top + dr.height / 2 - r.top - r.height / 2) + 'px) scale(0.7) rotate(-6deg)';
-      clone.style.opacity = '0.4';
-    });
-  });
-  setTimeout(() => { clone.remove(); dc.classList.add('pile-pop'); setTimeout(() => dc.classList.remove('pile-pop'), 400); }, 480);
+  el.dispatchEvent(new CustomEvent('card-flight', {
+    bubbles:true, detail:{source:el,destination:dc}
+  }));
 }
 
 /* draw-card fly animation: card-back flies from the pile to the hand */
@@ -2123,7 +2107,8 @@ function selectVariant(v) {
 
 function wire() {
   $('#btnBots').onclick = () => { $('#botModal').classList.remove('hidden'); };
-  $('#btnFriends').onclick = () => { $('#friendsModal').classList.remove('hidden'); };
+  $('#btnFriends').onclick = () => $('#btnDevices').click();
+  $('#localTable').onclick = () => $('#btnSame').click();
   $('#diceName').onclick = () => { $('#modeName').value = guessName(); };
   const vGrid = $('#variantGrid');
   if (vGrid) vGrid.addEventListener('click', e => {

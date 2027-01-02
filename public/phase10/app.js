@@ -557,7 +557,8 @@ function playEffect(kind) {
 }
 /* ---------- entry, settings and action events ---------- */
 $('#quick').onclick = () => send({ t: 'quickPlay', game: 'phase10', name: name(), token: randomToken(), bots: 2, skill: 'pro' });
-$('#friends').onclick = openFriends;
+$('#friends').onclick = () => send({ t:'create', game:'phase10', name:name(), token:randomToken() });
+$('#localTable').onclick = () => { openFriends(); $('#same').click(); };
 $('#modalClose').onclick = closeModal;
 $('#modal').onclick = event => { if (event.target.id === 'modal') closeModal(); };
 $('#join').onclick = () => { const room = $('#joinCode').value.trim().toUpperCase(); if (room.length < 4) return toast('Enter a room code.'); S.name = name(); send({ t: 'join', room, name: S.name, token: randomToken() }); };

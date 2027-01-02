@@ -14,7 +14,7 @@
  * ever sees http(s) requests, so realtime play is unaffected.
  * ============================================================ */
 
-const CACHE_VERSION = 'pg-v73';
+const CACHE_VERSION = 'pg-v75';
 const OFFLINE_URL = '/offline.html';
 
 // Small shell so the hub + offline page can render without a network hit.
@@ -26,6 +26,8 @@ const PRECACHE_URLS = [
   '/shared/tables.css',
   '/shared/play.css',
   '/shared/play.js',
+  '/shared/rooms.css',
+  '/shared/room-icons.js',
   '/ludo/themes.js',
   '/ludo/board.css',
   '/shared/arcade.js',

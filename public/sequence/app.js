@@ -1074,11 +1074,24 @@ function sequenceWindowEndpoints(cells) {
 
 function paintSequenceHighlights() {
   if (!S.st) return;
+  const board = $('#board');
+  board.querySelectorAll('.sequence-highlight').forEach(el => el.remove());
   document.querySelectorAll('#board .cell').forEach(el => {
     el.classList.remove('sequence-cell', 'sequence-choice', 'sequence-endpoint', 'sequence-first', 'sequence-next-endpoint');
     el.style.removeProperty('--seq-color');
   });
   for (const seq of S.st.sequences || []) {
+    const first = seq.cells[0];
+    const last = seq.cells[seq.cells.length - 1];
+    const line = document.createElement('div');
+    line.className = 'sequence-highlight';
+    line.setAttribute('aria-hidden', 'true');
+    line.style.setProperty('--start-col', first % 10);
+    line.style.setProperty('--start-row', Math.floor(first / 10));
+    line.style.setProperty('--delta-col', last % 10 - first % 10);
+    line.style.setProperty('--delta-row', Math.floor(last / 10) - Math.floor(first / 10));
+    line.style.setProperty('--seq-color', teamColor(seq.team));
+    board.appendChild(line);
     for (const i of seq.cells) {
       if (S.st.board[i].chip !== seq.team) continue; // free corners are not highlighted as cards
       const el = boardCellEl(i);
@@ -1935,7 +1948,8 @@ function exitSequenceFullscreen() {
 function wire() {
   // first page: two ways to play
   $('#btnBots').onclick = () => { $('#botModal').classList.remove('hidden'); };
-  $('#btnFriends').onclick = () => { $('#friendsModal').classList.remove('hidden'); };
+  $('#btnFriends').onclick = () => $('#btnDevices').click();
+  $('#localTable').onclick = () => $('#btnSame').click();
   $('#diceName').onclick = () => { $('#modeName').value = guessName(); };
   $('#btnHome').onclick = leaveToMenu;
   $('#btnFullscreen').onclick = toggleSequenceFullscreen;

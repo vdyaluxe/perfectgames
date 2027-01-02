@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="/shared/tables.css">
 <link rel="stylesheet" href="/shared/play.css">
 <script defer src="/shared/play.js"></script>
+<link rel="stylesheet" href="/shared/rooms.css">
+<script defer src="/shared/room-icons.js"></script>
 </head>
 <body data-arcade="skipbo" data-game="skipbo">
 <header class="topbar pg-app-header"><a class="brand" href="/" aria-label="Perfect Games home"><img class="brand-logo" src="/images/perfectgames-symbol.webp?v=4" alt="" aria-hidden="true"><span class="brand-word">Perfect<span class="brand-games">Games</span></span></a><div class="top-actions"><a class="tool-btn icon-btn" href="/" title="Back to menu" aria-label="Back to menu" data-icon="home"></a><button id="soundBtn" class="tool-btn icon-btn" aria-pressed="true" title="Sound effects on" aria-label="Toggle sound" data-icon="sound"></button><button id="voiceBtn" class="tool-btn icon-btn" aria-pressed="true" title="Voice announcements on" aria-label="Toggle voice announcements" data-icon="voice"></button><button id="rulesBtn" class="quiet">Rules</button><button id="leaveBtn" class="quiet hidden">Leave</button></div></header>
@@ -32,7 +34,7 @@
         <button id="friendsBtn" class="play-card"><strong>🔗 Play with friends</strong><small>Create a room and invite others</small></button>
       </div>
       <div id="botOptions" class="choice-row hidden"><label>Bots <select id="botCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="startBots" class="primary">Start game</button></div>
-      <div id="friendOptions" class="choice-row hidden"><button id="createRoom" class="primary">Create invite room</button><button id="hotseatBtn" class="secondary">Same device</button></div>
+      <div id="friendOptions" class="choice-row"><button id="createRoom" class="primary hidden">Create invite room</button><button id="hotseatBtn" class="local-table">Pass &amp; play on this device</button></div>
       <div id="hotseatSetup" class="hotseat-setup hidden"><label>Players <select id="hsCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><div id="hsNames" class="hs-names"></div><div class="hs-actions"><button id="startHotseat" class="primary">Start pass-and-play</button><button id="cancelHotseat" class="secondary">Cancel</button></div></div>
       <div class="join-row"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="joinBtn" class="secondary">Join room</button></div>
       <p class="footnote">No account · no downloads · rooms are temporary</p>

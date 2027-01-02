@@ -271,18 +271,25 @@ function assignDefaultTeams(room) {
 function assignDefaultCodenames(room) {
   if (room.type !== 'codenames') return;
   if (room.options?.variant === 'duet') {
-    room.seats.forEach((s, i) => { s.codenamesSide = i % 2; s.codenamesTeam = null; s.codenamesRole = null; });
+    for (const seat of room.seats) {
+      if (seat.codenamesSide === 0 || seat.codenamesSide === 1) continue;
+      const count = side => room.seats.filter(s => s.codenamesSide === side).length;
+      seat.codenamesSide = count(0) <= count(1) ? 0 : 1;
+    }
     return;
   }
-  const base = [
+  const startingRoles = [
     ['red', 'spymaster'], ['red', 'operative'], ['blue', 'spymaster'], ['blue', 'operative'],
   ];
-  let redOps = 1, blueOps = 1;
-  room.seats.forEach((s, i) => {
-    let [team, role] = base[i] || [redOps <= blueOps ? 'red' : 'blue', 'operative'];
-    if (i >= 4) { if (team === 'red') redOps++; else blueOps++; }
-    s.codenamesTeam = team; s.codenamesRole = role; s.codenamesSide = null;
-  });
+  for (const seat of room.seats) {
+    if (seat.codenamesTeam && seat.codenamesRole) continue;
+    const openRole = startingRoles.find(([team, role]) =>
+      !room.seats.some(s => s.codenamesTeam === team && s.codenamesRole === role));
+    const count = team => room.seats.filter(s => s.codenamesTeam === team).length;
+    const [team, role] = openRole || [count('red') <= count('blue') ? 'red' : 'blue', 'operative'];
+    seat.codenamesTeam = team;
+    seat.codenamesRole = role;
+  }
 }
 
 /* Classic Codenames needs exactly one Spymaster and at least one Operative per team. */

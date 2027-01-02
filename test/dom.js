@@ -143,9 +143,8 @@ ok(!!qp && qp.bots === 3, 'quickPlay message sent with 3 bots');
 
 // 0b. friends mode: two options, hotseat setup
 document.querySelector('#btnFriends').click();
-ok(!document.querySelector('#friendsModal').classList.contains('hidden'), 'friends modal opens');
-ok(!!document.querySelector('#btnSame') && !!document.querySelector('#btnDevices'), 'same device + different devices options present');
-document.querySelector('#btnSame').click();
+ok(MockWS.inst.sent.some(message => message.t === 'create'), 'Play with friends creates an invite room directly');
+document.querySelector('#localTable').click();
 ok(document.querySelector('#friendsModal').classList.contains('hidden') && !document.querySelector('#hotseatModal').classList.contains('hidden'), 'same device opens hotseat modal');
 ok(document.querySelectorAll('#hsCountRow button').length === 5, 'hotseat player count 2..6');
 document.querySelectorAll('#hsCountRow button')[1].click(); // 3 players
@@ -376,6 +375,10 @@ const seqPickState = mkState({
 [30, 31, 32, 33, 34, 35].forEach(i => { seqPickState.board[i].chip = 0; });
 MockWS.emit(seqPickState);
 ok([30, 31, 32, 33, 34].every(i => document.querySelector(`.cell[data-i="${i}"]`).classList.contains('sequence-cell')), 'completed five-card line remains visibly marked');
+const highlight = document.querySelector('#board .sequence-highlight');
+ok(!!highlight && highlight.style.getPropertyValue('--delta-col') === '4' &&
+  highlight.style.getPropertyValue('--seq-color') === document.querySelector('.cell[data-i="30"]').style.getPropertyValue('--seq-color'),
+  'completed window has one continuous highlighter band matching the team color');
 const sequenceRule = sequenceCss.match(/\.cell\.sequence-cell\s*\{([^}]*)\}/)?.[1] || '';
 ok(/border:\s*4px\s+solid\s+var\(--seq-color/i.test(sequenceRule) && /box-shadow:\s*none/i.test(sequenceRule) && /animation:\s*none/i.test(sequenceRule) && !/273147/.test(sequenceRule) && !/box-shadow:\s*[^;]*,\s*0\s+0\s+\d+px/i.test(sequenceRule), 'completed line uses one thick team-colour border with no glow, pulse or extra style');
 ok(!/\.cell\.sequence-cell\s+\.chip::before/.test(sequenceCss) && !/\.chip\.locked-chip::after/.test(sequenceCss), 'completed sequence adds no band or ring on the chip itself');

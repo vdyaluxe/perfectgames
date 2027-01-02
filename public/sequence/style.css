@@ -865,6 +865,7 @@ input { font: inherit; color: var(--text); }
 #boardWrap { display: flex; justify-content: center; }
 #board {
   display: grid;
+  position: relative;
   /* Portrait playing-card proportions: board cards are taller than wide. */
   grid-template-columns: repeat(10, calc(var(--cell) * 0.76));
   grid-auto-rows: var(--cell);
@@ -1798,15 +1799,29 @@ input { font: inherit; color: var(--text); }
 .host-recovery-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .host-recovery-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
 .cell.sequence-cell {
-  /* Completed sequence: a single thick border in that team's colour
-     (--seq-color is set per cell by paintSequenceHighlights()).
-     No glow, no pulse, no band on the chip, no other extra style. */
   border: 4px solid var(--seq-color, #f6c453);
   outline: none;
   box-shadow: none;
   filter: none;
   animation: none;
   z-index: 1;
+}
+.sequence-highlight {
+  --card-width: calc(var(--cell) * .76);
+  --run: calc(var(--delta-col) * (var(--card-width) + var(--bgap)));
+  --rise: calc(var(--delta-row) * (var(--cell) + var(--bgap)));
+  position: absolute;
+  left: calc(var(--bpad) + var(--start-col) * (var(--card-width) + var(--bgap)) + var(--card-width) / 2);
+  top: calc(var(--bpad) + var(--start-row) * (var(--cell) + var(--bgap)) + var(--cell) / 2);
+  width: calc(hypot(var(--run), var(--rise)) + var(--card-width) * .45);
+  height: calc(var(--cell) * .35);
+  background: var(--seq-color);
+  border-radius: 999px;
+  opacity: .42;
+  transform-origin: 0 50%;
+  transform: translateY(-50%) rotate(atan2(var(--rise), var(--run))) translateX(calc(var(--card-width) * -.225));
+  z-index: 5;
+  pointer-events: none;
 }
 .sequence-choice {
   outline: 2px dashed #22d3ee;

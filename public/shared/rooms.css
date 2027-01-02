@@ -1,0 +1,90 @@
+body[data-arcade] .local-table {
+  display:block; margin:10px auto; padding:9px 16px;
+  border:1px solid var(--arc-edge); border-radius:12px;
+  background:var(--arc-field); color:var(--arc-text); font:600 14px var(--arc-font); cursor:pointer;
+}
+body[data-arcade] :is(#lobbyView,#lobby) {
+  width:min(1060px,100%); max-width:100%; margin:0 auto; padding:clamp(12px,3vw,36px);
+  color:var(--arc-text); font-family:var(--arc-font);
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.lobby-wrap,.lobby:has(.lobby-invite)) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start;
+  width:100%; max-width:none; margin:0; padding:0;
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.card,.lobby-panel,.lobby:not(:has(.lobby-panel))) {
+  min-width:0; width:100%; max-width:none; margin:0; padding:clamp(16px,2.5vw,30px);
+  border-radius:22px; border:1px solid var(--arc-edge); color:var(--arc-text);
+  background:var(--arc-surface); box-shadow:0 10px 32px #080d2412;
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.invite-card,.lobby-invite,.lobby:not(:has(.lobby-panel))) {
+  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--arc-accent) 19%,transparent),transparent 66%),var(--arc-surface);
+  border-top:3px solid var(--arc-accent);
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(h2,h3) {
+  font-family:var(--arc-display); letter-spacing:-.035em; color:var(--arc-text); margin:0 0 6px;
+}
+body[data-arcade] :is(#lobbyView,#lobby) h2 { font-size:clamp(26px,3vw,38px); line-height:1.06 }
+body[data-arcade] :is(#lobbyView,#lobby) :is(p,.muted,.small,.pstatus,.lobby-hint,.setup-line) { color:var(--arc-muted); line-height:1.45 }
+body[data-arcade] #lobbyView .invite-hero { text-align:left; display:block; padding:0; margin-bottom:18px }
+body[data-arcade] #lobbyView .invite-ico {
+  width:46px; height:46px; display:grid; place-items:center; margin:0 0 14px;
+  background:color-mix(in srgb,var(--arc-accent) 16%,var(--arc-surface)); color:var(--arc-accent); border-radius:14px;
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.code-hero,.room-code-wrap) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; text-align:left; padding:16px;
+  background:var(--arc-field); border:1px dashed var(--arc-accent); border-radius:15px;
+}
+body[data-arcade] #lobbyView .code-label { width:100%; color:var(--arc-muted); font:700 11px var(--arc-font); letter-spacing:.1em }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.code-big,.room-code,.room-code-big,#roomCodeLabel) {
+  color:var(--arc-text); font:750 clamp(24px,5vw,39px)/1.15 var(--arc-display);
+  letter-spacing:.08em; background:none; -webkit-text-fill-color:currentColor; text-shadow:none; overflow-wrap:anywhere;
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.invite-bar,.invite-line) {
+  display:flex; align-items:center; gap:7px; width:100%; margin:12px 0;
+}
+body[data-arcade] :is(#lobbyView,#lobby) input[readonly] { flex:1; min-width:0; width:0; padding:10px; font-size:13px }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.invite-bar,.invite-line) button { flex:none; min-height:40px }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.prow,.lobby-seat,.seat-list li) {
+  background:var(--arc-field); color:var(--arc-text); border-radius:13px; padding:10px; margin-block:5px;
+  border:1px solid var(--arc-edge);
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.pname,.seat-id b) { color:var(--arc-text); overflow-wrap:anywhere }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.lobby-actions,.lobby-tools,.seat-controls,.lobby-top,.lobby-chips) { flex-wrap:wrap; gap:7px }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.primary,#startBtn,.start-btn) { background:var(--arc-btn); color:white; border-radius:12px; font-weight:700; min-height:42px }
+body[data-arcade] :is(.modal-card,.win-card,#openmicRoom .mic-card) { border-radius:20px; border-color:var(--arc-edge) }
+body[data-arcade=openmic] #room :is(.mic-card,.people-card) { background:linear-gradient(145deg,#243454,#172034); border:1px solid #425374; border-radius:20px }
+.ui-symbol { display:inline-flex; vertical-align:-.16em; margin-inline-end:.12em; align-items:center; pointer-events:none }
+.ui-symbol svg { width:1.06em; height:1.06em }
+@media(max-width:760px){
+ body[data-arcade] :is(#lobbyView,#lobby) :is(.lobby-wrap,.lobby:has(.lobby-invite),.lobby-teams) { grid-template-columns:minmax(0,1fr); gap:12px }
+ body[data-arcade] :is(#lobbyView,#lobby) :is(.prow,.pmeta) { flex-wrap:wrap }
+ body[data-arcade] :is(#lobbyView,#lobby) :is(.lobby-top,.invite-line,.invite-bar) { min-width:0 }
+}
+
+.peeling-word {
+ position:fixed; z-index:80; pointer-events:none; display:grid; place-items:center; box-sizing:border-box;
+ border-radius:8px; border:1px solid #fff2d8; color:#172135; text-align:center;
+ background:linear-gradient(140deg,#f7ebd3 56%,#eddbb6 73%,#fffaed 81%,#c4ac83 90%);
+ box-shadow:0 2px 4px #160d3138; transform-origin:top left;
+}
+
+body[data-arcade=sequence] { --room-art:url('/images/sequence-studio.webp') }
+body[data-arcade=ttt] { --room-art:url('/images/ttt-studio.webp') }
+body[data-arcade=uno] { --room-art:url('/images/uno-studio.webp') }
+body[data-arcade=ludo] { --room-art:url('/images/ludo-studio.webp') }
+body[data-arcade=monopolydeal] { --room-art:url('/images/monopolydeal-studio.webp') }
+body[data-arcade=skipbo] { --room-art:url('/images/skipbo-studio.webp') }
+body[data-arcade=phase10] { --room-art:url('/images/phase10-studio.webp') }
+body[data-arcade=codenames] { --room-art:url('/images/codenames-studio.webp') }
+body[data-arcade] :is(#lobbyView,#lobby) :is(.invite-card,.lobby-invite,.lobby:not(:has(.lobby-panel))) {
+ background:linear-gradient(100deg,var(--arc-surface) 25%,color-mix(in srgb,var(--arc-surface) 80%,transparent) 60%,color-mix(in srgb,var(--arc-surface) 24%,transparent)),linear-gradient(to bottom,transparent 70px,var(--arc-surface) 140px),var(--room-art) top right/auto 140px no-repeat,var(--arc-surface);
+}
+body[data-arcade] :is(#lobbyView,#lobby) :is(.invite-bar,.invite-line) {
+ flex-flow:row nowrap; align-items:stretch;
+}
+body[data-arcade] :is(#lobbyView,#lobby) input[readonly] { width:auto; flex:1 1 0; max-width:100% }
+body[data-arcade] #lobbyView .invite-hero { max-width:80% }
+body[data-arcade] #lobbyView .code-big { padding:0; border:none; border-radius:0; margin:0 }
+body[data-arcade=phase10] #lobby :is(.lobby-chips,.player-row.empty ~ .player-row.empty) { display:none }
+body[data-arcade] #lobbyView .code-copy-btn { margin-left:auto }
+body[data-arcade] #lobbyView .pmeta .tag { border-color:currentColor!important }

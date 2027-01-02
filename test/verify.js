@@ -57,8 +57,6 @@ const BASE = 'http://localhost:8080';
     // friends → different devices → lobby
     await p.type('#modeName', 'QA');
     await p.evaluate(() => document.querySelector('#btnFriends').click());
-    await p.waitForSelector('#friendsModal:not(.hidden)');
-    await p.evaluate(() => document.querySelector('#btnDevices').click());
     await p.waitForSelector('#lobbyView:not(.hidden)');
     await noHOverflow(p, tag + ' lobby');
 
@@ -115,8 +113,6 @@ const BASE = 'http://localhost:8080';
   await pA.waitForSelector('#modeView:not(.hidden)');
   await pA.type('#modeName', 'QA');
   await pA.evaluate(() => document.querySelector('#btnFriends').click());
-  await pA.waitForSelector('#friendsModal:not(.hidden)');
-  await pA.evaluate(() => document.querySelector('#btnDevices').click());
   await pA.waitForSelector('#lobbyView:not(.hidden)');
   const code = await pA.evaluate(() => document.querySelector('#lobbyCodeBig').textContent);
 
@@ -174,9 +170,7 @@ const BASE = 'http://localhost:8080';
   // hotseat modal fits on mobile
   await pB.evaluate(() => document.querySelector('#btnHome').click());
   await pB.waitForSelector('#modeView:not(.hidden)');
-  await pB.evaluate(() => document.querySelector('#btnFriends').click());
-  await pB.waitForSelector('#friendsModal:not(.hidden)');
-  await pB.evaluate(() => document.querySelector('#btnSame').click());
+  await pB.evaluate(() => document.querySelector('#localTable').click());
   await pB.waitForSelector('#hotseatModal:not(.hidden)');
   const hs = await pB.evaluate(() => {
     const r = document.querySelector('#hotseatModal .modal-card').getBoundingClientRect();
@@ -206,9 +200,7 @@ const BASE = 'http://localhost:8080';
 
   // hotseat modal: on a short viewport the content scrolls (start button reachable)
   await pB.setViewport({ width: 390, height: 480, isMobile: true, hasTouch: true });
-  await pB.evaluate(() => document.querySelector('#btnFriends').click());
-  await pB.waitForSelector('#friendsModal:not(.hidden)');
-  await pB.evaluate(() => document.querySelector('#btnSame').click());
+  await pB.evaluate(() => document.querySelector('#localTable').click());
   await pB.waitForSelector('#hotseatModal:not(.hidden)');
   await pB.evaluate(() => { document.querySelectorAll('#hsCountRow button')[4].click(); });
   await new Promise(r => setTimeout(r, 300));

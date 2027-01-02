@@ -51,27 +51,43 @@
       width:rect.width+'px', height:rect.height+'px', margin:'0',
       zIndex:1000, pointerEvents:'none', transform:'none', animation:'none'
     });
-    game.append(card);
+    document.body.append(card);
     const flight = card.animate([
       {transform:'translate(0,0)',opacity:1},
       {transform:'translate('+x*.45+'px,'+(y*.45-26)+'px) rotate(-6deg)',opacity:1,offset:.42},
       {transform:'translate('+x+'px,'+y+'px) scale('+scale+')',opacity:.15}
-    ], {duration:345,easing:'cubic-bezier(.22,.72,.28,1)'});
+    ], {duration:540,easing:'cubic-bezier(.25,.68,.25,1)',fill:'both'});
     flight.onfinish = flight.oncancel = () => card.remove();
   }
   function snapshot(card) {
-    return {rect:card.getBoundingClientRect(),card:card.cloneNode(true)};
+    const copy = card.cloneNode(true);
+    const originals = [card,...card.querySelectorAll('*')];
+    [copy,...copy.querySelectorAll('*')].forEach((el,index) => {
+      const css = getComputedStyle(originals[index]);
+      for (const name of ['background','color','font','text-shadow','box-shadow','border','border-radius','padding','display','align-items','justify-content','flex-direction','gap','position','top','left','right','bottom','width','height','text-align','line-height','overflow','box-sizing','transform']) {
+        el.style.setProperty(name,css.getPropertyValue(name));
+      }
+      el.removeAttribute('id');
+    });
+    return {rect:card.getBoundingClientRect(),card:copy};
   }
   const hand = game.querySelector('#hand');
   const mode = document.body.dataset.arcade;
+  game.addEventListener('card-flight',event => {
+    const {source,destination} = event.detail;
+    if (source && destination && !reducedMotion()) travel(snapshot(source),destination);
+  });
   const sources = new Map();
   let target;
+  let drawOrigin;
   if (hand && ['monopolydeal','phase10','skipbo','sequence'].includes(mode)) {
     game.addEventListener('click', event => {
       sources.clear();
       target = null;
       if (reducedMotion()) return;
       const cell = event.target.closest('.cell.target,.cell.remove-target,[data-pile],[data-discard]');
+      const draw = event.target.closest('#drawDeck,#drawDiscard,#turnAction,#drawPile,#btnDraw');
+      drawOrigin = draw ? (draw.id==='turnAction' ? game.querySelector('#drawPile') : draw) : null;
       if (cell) {
         if (cell.dataset.pile) target = '[data-pile="'+cell.dataset.pile+'"]';
         else if (cell.dataset.discard) target = '[data-discard="'+cell.dataset.discard+'"]';
@@ -79,6 +95,7 @@
       }
       if ((mode==='skipbo' || mode==='sequence') && !cell) return;
       for (const el of hand.children) {
+        if (['phase10','monopolydeal'].includes(mode) && !el.classList.contains('selected') && !el.contains(event.target)) continue;
         if (mode==='sequence' && !el.classList.contains('selected')) continue;
         if (mode==='skipbo' && !el.querySelector('.selected')) continue;
         const uid = el.dataset.uid || el.dataset.card;
@@ -119,12 +136,34 @@
         const key = identity(item);
         next.add(key);
         if (reduced || previous.has(key) || !item.animate) continue;
+        if (zone.id === 'hand' && previous.size && mode !== 'uno' && mode !== 'sequence') {
+          const pile = drawOrigin || game.querySelector('#btnDraw,#drawDeck,#drawPile');
+          if (pile?.offsetWidth) {
+            const from = pile.getBoundingClientRect();
+            const to = item.getBoundingClientRect();
+            item.animate([
+              {translate:(from.left-to.left)+'px '+(from.top-to.top)+'px',scale:'.65',opacity:.4},
+              {translate:'0 0',scale:'1',opacity:1}
+            ],{duration:480,delay,easing:'cubic-bezier(.23,.75,.32,1)',fill:'backwards'});
+            delay = Math.min(delay+45,180);
+            continue;
+          }
+        }
         if (zone.id === 'wordGrid') {
-          item.animate([
-            {transform:'perspective(500px) rotateY(89deg)',opacity:.3},
-            {transform:'perspective(500px) rotateY(-7deg)',opacity:1,offset:.76},
-            {transform:'perspective(500px) rotateY(0deg)',opacity:1}
-          ],{duration:360,easing:'ease-out'});
+          const rect = item.getBoundingClientRect();
+          const cover = document.createElement('span');
+          cover.className = 'peeling-word';
+          cover.textContent = item.querySelector('span')?.textContent;
+          cover.setAttribute('aria-hidden','true');
+          Object.assign(cover.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',font:getComputedStyle(item.querySelector('span') || item).font});
+          document.body.append(cover);
+          const peel = cover.animate([
+            {clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'none'},
+            {clipPath:'polygon(0 0,100% 0,76% 62%,0 100%)',transform:'translate(-2%, -3%) rotate(-2deg)',offset:.35},
+            {clipPath:'polygon(0 0,30% 0,0 28%,0 28%)',transform:'translate(-18%,-24%) rotate(-12deg)',opacity:.8,offset:.85},
+            {clipPath:'polygon(0 0,0 0,0 0,0 0)',transform:'translate(-28%,-40%) rotate(-20deg)',opacity:0}
+          ],{duration:620,easing:'ease-in-out',fill:'both'});
+          peel.onfinish = peel.oncancel = () => cover.remove();
           continue;
         }
         item.animate([
